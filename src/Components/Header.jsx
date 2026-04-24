@@ -1,18 +1,32 @@
 import React, { useState, useEffect } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../Context/AuthContext";
+// import { adminGetPendingReviewsCount } from "../Services/api";
 import "../Styles/header.css";
 import logo from "../Assets/logo/logo.jpg";
+import { 
+  HiOutlineHome, 
+  HiOutlineAcademicCap, 
+  HiOutlineEnvelope, 
+  HiOutlineChatBubbleBottomCenterText,
+  HiOutlineArrowRightOnRectangle,
+  HiOutlineArrowLeftOnRectangle,
+  HiOutlineBars3,
+  HiOutlineXMark
+} from "react-icons/hi2";
 
 const Header = () => {
   const [isFrench, setIsFrench] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, isAuthenticated, logout } = useAuth();
+
 
   const toggleMenu = () => {
     const newMenuState = !isMenuOpen;
     setIsMenuOpen(newMenuState);
 
-    // Manage body classes and scrolling for mobile menu
     if (newMenuState) {
       document.body.classList.add("mobile-nav-active");
       document.body.style.overflow = "hidden";
@@ -28,7 +42,12 @@ const Header = () => {
     document.body.style.overflow = "";
   };
 
-  // Cleanup on unmount
+  const handleLogout = async () => {
+    await logout();
+    closeMobileMenu();
+    navigate("/");
+  };
+
   useEffect(() => {
     return () => {
       document.body.classList.remove("mobile-nav-active");
@@ -36,34 +55,25 @@ const Header = () => {
     };
   }, []);
 
-  const isActive = (path) => {
-    return location.pathname === path;
-  };
-
   return (
     <header className="header">
       <div className="header-container">
-        {/* Logo et Titre à GAUCHE (côte à côte) */}
+        {/* Logo et Titre */}
         <div className="brand-section">
           <NavLink to="/" className="brand-link" onClick={closeMobileMenu}>
-            {/* Logo image */}
             <div className="logo-container">
               <img
                 src={logo}
                 alt="Fin N9ra? Logo"
                 className="logo-image"
                 onError={(e) => {
-                  console.log("Logo non chargé, utilisation du fallback");
                   e.target.style.display = "none";
                   const fallback = document.querySelector(".logo-fallback");
                   if (fallback) fallback.style.display = "block";
                 }}
               />
-              {/* Fallback si l'image ne charge pas */}
               <div className="logo-fallback">FN</div>
             </div>
-
-            {/* Texte "Fin N9ra?" à côté du logo */}
             <div className="brand-text">
               <h1 className="brand-title">FinN9ra?</h1>
               <p className="brand-subtitle">اختيار واضح... مستقبل أوضح</p>
@@ -71,7 +81,7 @@ const Header = () => {
           </NavLink>
         </div>
 
-        {/* Navigation à DROITE */}
+        {/* Navigation */}
         <nav className="main-navigation">
           <ul className="nav-items">
             <li className="nav-item">
@@ -107,7 +117,6 @@ const Header = () => {
                 <span className="nav-text">Contact</span>
               </NavLink>
             </li>
-            {/* A propos Link */}
             <li className="nav-item">
               <NavLink
                 to="/About"
@@ -119,17 +128,29 @@ const Header = () => {
                 <span className="nav-text">A propos</span>
               </NavLink>
             </li>
-            {/* Login Button */}
-            <li className="nav-item login-item">
-              <NavLink
-                to="/login"
-                className="login-button"
-                onClick={closeMobileMenu}
-              >
-                <i className="fas fa-sign-in-alt"></i>
-                <span className="login-text">Connexion</span>
-              </NavLink>
-            </li>
+
+
+
+            {/* Connexion / Déconnexion */}
+            {isAuthenticated ? (
+              <li className="nav-item login-item">
+                <button onClick={handleLogout} className="logout-button">
+                  <HiOutlineArrowRightOnRectangle className="nav-icon" />
+                  <span className="login-text">Déconnexion</span>
+                </button>
+              </li>
+            ) : (
+              <li className="nav-item login-item">
+                <NavLink
+                  to="/login"
+                  className="login-button"
+                  onClick={closeMobileMenu}
+                >
+                  <HiOutlineArrowLeftOnRectangle className="nav-icon" />
+                  <span className="login-text">Connexion</span>
+                </NavLink>
+              </li>
+            )}
           </ul>
         </nav>
 
@@ -139,7 +160,7 @@ const Header = () => {
           onClick={toggleMenu}
           aria-label="Toggle menu"
         >
-          <i className={`fas ${isMenuOpen ? "fa-times" : "fa-bars"}`}></i>
+          {isMenuOpen ? <HiOutlineXMark className="toggle-icon" /> : <HiOutlineBars3 className="toggle-icon" />}
         </button>
       </div>
 
@@ -147,14 +168,9 @@ const Header = () => {
       <div className={`mobile-nav-overlay ${isMenuOpen ? "active" : ""}`}>
         <div className="mobile-nav-content">
           <div className="mobile-nav-header">
-            {/* Logo et texte dans mobile */}
             <div className="mobile-brand-section">
               <div className="mobile-logo-container">
-                <img
-                  src={logo}
-                  alt="Fin N9ra? Logo"
-                  className="mobile-logo-image"
-                />
+                <img src={logo} alt="Fin N9ra? Logo" className="mobile-logo-image" />
                 <div className="mobile-logo-fallback">FN</div>
               </div>
               <div className="mobile-brand-text">
@@ -172,7 +188,7 @@ const Header = () => {
                 }
                 onClick={closeMobileMenu}
               >
-                <i className="fas fa-home"></i>
+                <HiOutlineHome className="mobile-nav-icon" />
                 <span>Accueil</span>
               </NavLink>
             </li>
@@ -184,7 +200,7 @@ const Header = () => {
                 }
                 onClick={closeMobileMenu}
               >
-                <i className="fas fa-school"></i>
+                <HiOutlineAcademicCap className="mobile-nav-icon" />
                 <span>Écoles</span>
               </NavLink>
             </li>
@@ -196,7 +212,7 @@ const Header = () => {
                 }
                 onClick={closeMobileMenu}
               >
-                <i className="fas fa-comment-dots"></i>
+                <HiOutlineChatBubbleBottomCenterText className="mobile-nav-icon" />
                 <span>A propos</span>
               </NavLink>
             </li>
@@ -208,20 +224,33 @@ const Header = () => {
                 }
                 onClick={closeMobileMenu}
               >
-                <i className="fas fa-envelope"></i>
+                <HiOutlineEnvelope className="mobile-nav-icon" />
                 <span>Contact</span>
               </NavLink>
             </li>
-            <li className="mobile-nav-item">
-              <NavLink
-                to="/login"
-                className="login-button"
-                onClick={closeMobileMenu}
-              >
-                <i className="fas fa-sign-in-alt"></i>
-                <span className="login-text">Connexion</span>
-              </NavLink>
-            </li>
+
+
+
+            {/* Mobile - Login/Logout */}
+            {isAuthenticated ? (
+              <li className="mobile-nav-item">
+                <button onClick={handleLogout} className="mobile-logout-btn">
+                  <HiOutlineArrowRightOnRectangle className="mobile-nav-icon" />
+                  <span>Déconnexion</span>
+                </button>
+              </li>
+            ) : (
+              <li className="mobile-nav-item">
+                <NavLink
+                  to="/login"
+                  className="mobile-nav-link"
+                  onClick={closeMobileMenu}
+                >
+                  <HiOutlineArrowLeftOnRectangle className="mobile-nav-icon" />
+                  <span>Connexion</span>
+                </NavLink>
+              </li>
+            )}
           </ul>
         </div>
       </div>

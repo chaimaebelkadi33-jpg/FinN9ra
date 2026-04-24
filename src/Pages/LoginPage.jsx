@@ -1,15 +1,31 @@
 import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../Context/AuthContext';
 import '../Styles/LoginPage.css';
 
 const LoginPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  
+  const { login } = useAuth();
+  const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+ const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log('Email:', email);
-    console.log('Password:', password);
-  };
+    setError('');
+    setLoading(true);
+
+    const result = await login(email, password);
+
+    if (result.success) {
+        navigate('/');
+    } else {
+        setError(result.error);
+    }
+    setLoading(false);
+};
 
   return ( 
     <div className="login-page-container">
@@ -23,6 +39,13 @@ const LoginPage = () => {
         </div>
       </div>
 
+      {/* AFFICHAGE DES ERREURS */}
+      {error && (
+        <div className="login-page-error">
+          {error}
+        </div>
+      )}
+
       {/* FORMULAIRE */}
       <form onSubmit={handleSubmit} className="login-page-form">
         <div className="login-page-input-group">
@@ -34,6 +57,7 @@ const LoginPage = () => {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="ادخل بريدك الإلكتروني / Entrez votre email"
             required
+            disabled={loading}
           />
         </div>
 
@@ -46,11 +70,12 @@ const LoginPage = () => {
             onChange={(e) => setPassword(e.target.value)}
             placeholder="ادخل كلمة المرور / Entrez votre mot de passe"
             required
+            disabled={loading}
           />
         </div>
 
-        <button type="submit" className="login-page-button">
-          تسجيل الدخول / Se connecter
+        <button type="submit" className="login-page-button" disabled={loading}>
+          {loading ? 'Connexion...' : 'تسجيل الدخول / Se connecter'}
         </button>
       </form>
 
@@ -60,12 +85,11 @@ const LoginPage = () => {
           Pas encore inscrit?<br />
           هل أنت جديد؟ سجل هنا
         </p>
-        <a href="/register" className="login-page-register-link">
+        <Link to="/register" className="login-page-register-link">
           التسجيل / S'inscrire
-        </a>
+        </Link>
       </div>
     </div>
-    
   );
 };
 

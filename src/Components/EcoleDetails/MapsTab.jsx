@@ -1,4 +1,5 @@
 import React from 'react';
+import { HiOutlineMap, HiOutlineMapPin, HiOutlineTruck } from "react-icons/hi2";
 import OpenStreetMap from "../OpenStreetMap";
 
 function MapsTab({ school }) {
@@ -22,7 +23,7 @@ function MapsTab({ school }) {
   return (
     <div className="maps-tab">
       <div className="maps-header">
-        <h2>🗺️ Localisation de {school.nom}</h2>
+        <h2><HiOutlineMap className="maps-title-icon-hi" /> Localisation de {school.nom}</h2>
         <p className="maps-subtitle">
           Trouvez l'établissement sur la carte interactive
         </p>
@@ -61,7 +62,7 @@ function MapsTab({ school }) {
             )
           }
         >
-          <span>📍</span> Ouvrir dans Google Maps
+          <HiOutlineMapPin className="btn-icon-hi" /> Ouvrir dans Google Maps
         </button>
         <button
           className="action-btn"
@@ -72,7 +73,7 @@ function MapsTab({ school }) {
             )
           }
         >
-          <span>🚗</span> Itinéraire Waze
+          <HiOutlineTruck className="btn-icon-hi" /> Itinéraire Waze
         </button>
       </div>
     </div>

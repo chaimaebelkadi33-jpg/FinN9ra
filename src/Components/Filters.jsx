@@ -1,6 +1,14 @@
-// Filters component for school search with sorting and price range
 import React, { useState, useEffect, useRef } from "react";
-import { dataService } from "../Services/dataService";
+import { getSchools, getFilters } from "../Services/api";
+import { 
+  HiOutlineAdjustmentsHorizontal, 
+  HiOutlineXMark, 
+  HiOutlineStar, 
+  HiOutlineBars3BottomLeft, 
+  HiOutlineBanknotes, 
+  HiOutlineChevronDown, 
+  HiOutlineCheck 
+} from "react-icons/hi2";
 import "../Styles/filters.css";
 
 const Filters = ({
@@ -12,6 +20,7 @@ const Filters = ({
   onSortChange,
   filteredCount,
   totalCount,
+  filterOptions: externalFilterOptions,
 }) => {
   const [filterOptions, setFilterOptions] = useState({
     villes: [],
@@ -25,36 +34,53 @@ const Filters = ({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
 
+  // Fetch filter options
   useEffect(() => {
     const loadFilterOptions = async () => {
       try {
         setLoading(true);
-        const options = await dataService.getFilterOptions();
-        setFilterOptions({
-          villes: options.villes,
-          types: options.types,
-          specialites: options.specialites,
-        });
-
-        const allSchools = await dataService.getAllEcoles();
-        const prices = allSchools.map((school) => {
-          const priceStr = school.cout;
-          const match = priceStr.match(/\d+/);
-          return match ? parseInt(match[0]) : 0;
-        });
-
-        const minPrice = Math.min(...prices);
-        const maxPrice = Math.max(...prices);
-
-        setPriceRange({ min: minPrice, max: maxPrice });
-
-        if (!activeFilters.minPrice || !activeFilters.maxPrice) {
-          onFilterChange({
-            ...activeFilters,
-            minPrice: minPrice,
-            maxPrice: maxPrice,
+        
+        if (externalFilterOptions && externalFilterOptions.villes?.length > 0) {
+          setFilterOptions({
+            villes: externalFilterOptions.villes,
+            types: externalFilterOptions.types,
+            specialites: externalFilterOptions.specialites,
+          });
+        } else {
+          const response = await getFilters();
+          // Gestion des différentes structures de réponse
+          let filterData = response.data;
+          if (response.data && response.data.data) {
+            filterData = response.data.data;
+          }
+          setFilterOptions({
+            villes: filterData.villes || [],
+            specialites: filterData.specialites || [],
+            types: filterData.types || [],
           });
         }
+
+        const schoolsResponse = await getSchools();
+        // Gestion des différentes structures de réponse pour les écoles
+        let allSchools = [];
+        if (schoolsResponse.data && schoolsResponse.data.data) {
+          allSchools = schoolsResponse.data.data;
+        } else if (Array.isArray(schoolsResponse.data)) {
+          allSchools = schoolsResponse.data;
+        }
+        
+        const prices = allSchools
+          .map((school) => {
+            const priceStr = school.cout;
+            const match = priceStr?.match(/\d+/);
+            return match ? parseInt(match[0]) : 0;
+          })
+          .filter((p) => p > 0);
+
+        const minPrice = prices.length > 0 ? Math.min(...prices) : 0;
+        const maxPrice = prices.length > 0 ? Math.max(...prices) : 20000;
+        setPriceRange({ min: minPrice, max: maxPrice });
+
       } catch (error) {
         console.error("Error loading filter options:", error);
       } finally {
@@ -63,7 +89,7 @@ const Filters = ({
     };
 
     loadFilterOptions();
-  }, []);
+  }, [externalFilterOptions]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -129,12 +155,13 @@ const Filters = ({
   const clearPriceFilter = () => {
     onFilterChange({
       ...activeFilters,
-      minPrice: priceRange.min,
-      maxPrice: priceRange.max,
+      minPrice: "",
+      maxPrice: "",
     });
   };
 
   const formatPrice = (price) => {
+    if (!price && price !== 0) return "0 MAD";
     return `${price.toLocaleString()} MAD`;
   };
 
@@ -153,25 +180,35 @@ const Filters = ({
 
   const getActiveFiltersCount = () => {
     let count = 0;
-    if (activeFilters.ville) count++;
-    if (activeFilters.type) count++;
-    if (activeFilters.specialite) count++;
+    if (activeFilters.ville && activeFilters.ville !== "") count++;
+    if (activeFilters.type && activeFilters.type !== "") count++;
+    if (activeFilters.specialite && activeFilters.specialite !== "") count++;
     if (
-      activeFilters.minPrice !== priceRange.min ||
+      activeFilters.minPrice && 
+      activeFilters.minPrice !== "" &&
+      activeFilters.minPrice !== priceRange.min
+    ) count++;
+    if (
+      activeFilters.maxPrice && 
+      activeFilters.maxPrice !== "" &&
       activeFilters.maxPrice !== priceRange.max
-    )
-      count++;
+    ) count++;
     return count;
   };
 
   const hasActiveFilters =
-    activeFilters.ville ||
-    activeFilters.type ||
-    activeFilters.specialite ||
-    (activeFilters.minPrice !== undefined &&
-      activeFilters.minPrice !== priceRange.min) ||
-    (activeFilters.maxPrice !== undefined &&
-      activeFilters.maxPrice !== priceRange.max);
+    (activeFilters.ville && activeFilters.ville !== "") ||
+    (activeFilters.type && activeFilters.type !== "") ||
+    (activeFilters.specialite && activeFilters.specialite !== "") ||
+    (activeFilters.minPrice && activeFilters.minPrice !== "" && activeFilters.minPrice !== priceRange.min) ||
+    (activeFilters.maxPrice && activeFilters.maxPrice !== "" && activeFilters.maxPrice !== priceRange.max);
+
+  const displayMinPrice = activeFilters.minPrice && activeFilters.minPrice !== "" 
+    ? activeFilters.minPrice 
+    : priceRange.min;
+  const displayMaxPrice = activeFilters.maxPrice && activeFilters.maxPrice !== "" 
+    ? activeFilters.maxPrice 
+    : priceRange.max;
 
   if (loading) {
     return (
@@ -189,12 +226,30 @@ const Filters = ({
           className={`filter-toggle-btn ${menuOpen ? "active" : ""}`}
           onClick={toggleMenu}
         >
-          <span className="filter-icon">⚙️</span>
+          <HiOutlineAdjustmentsHorizontal className="filter-toggle-icon" />
           <span className="filter-text">Filtres & Tri</span>
           {hasActiveFilters && (
             <span className="active-badge">{getActiveFiltersCount()}</span>
           )}
         </button>
+
+        {/* Stats intégrées */}
+        <div className="stats-integrated">
+          <div className="stat-item">
+            <span className="stat-number">{totalCount}</span>
+            <span className="stat-label">Établissements</span>
+          </div>
+          <div className="stat-divider"></div>
+          <div className="stat-item">
+            <span className="stat-number">{filterOptions?.villes?.length || 0}</span>
+            <span className="stat-label">Villes</span>
+          </div>
+          <div className="stat-divider"></div>
+          <div className="stat-item">
+            <span className="stat-number">{filterOptions?.types?.length || 0}</span>
+            <span className="stat-label">Types</span>
+          </div>
+        </div>
 
         <div className="filter-info">
           <div className="results-count">
@@ -213,7 +268,7 @@ const Filters = ({
               className="clear-all-btn-small"
               title="Réinitialiser tous les filtres"
             >
-              ✕
+              <HiOutlineXMark className="clear-icon" />
             </button>
           )}
         </div>
@@ -224,7 +279,7 @@ const Filters = ({
         <div className="menu-header">
           <h3>Filtres & Options de tri</h3>
           <button onClick={() => setMenuOpen(false)} className="close-menu-btn">
-            ✕
+            <HiOutlineXMark className="close-icon" />
           </button>
         </div>
 
@@ -236,19 +291,19 @@ const Filters = ({
               className={`sort-btn ${sortBy === "note" ? "active" : ""}`}
               onClick={() => onSortChange("note")}
             >
-              ⭐ Meilleures notes
+              <HiOutlineStar /> Meilleures notes
             </button>
             <button
               className={`sort-btn ${sortBy === "nom" ? "active" : ""}`}
               onClick={() => onSortChange("nom")}
             >
-              🔤 Nom (A-Z)
+              <HiOutlineBars3BottomLeft /> Nom (A-Z)
             </button>
             <button
               className={`sort-btn ${sortBy === "price" ? "active" : ""}`}
               onClick={() => onSortChange("price")}
             >
-              💰 Prix (croissant)
+              <HiOutlineBanknotes /> Prix (croissant)
             </button>
           </div>
         </div>
@@ -256,21 +311,14 @@ const Filters = ({
         <div className="filters-grid">
           {/* Ville Filter */}
           <div className="filter-group">
-            <label className="filter-group-label">
-              Ville
-              {activeFilters.ville && (
-                <span className="filter-value">{activeFilters.ville}</span>
-              )}
-            </label>
+            <label className="filter-group-label">Ville</label>
             <div className="filter-tag-container">
               <div
-                className={`filter-select ${
-                  activeFilters.ville ? "active" : ""
-                }`}
+                className={`filter-select ${activeFilters.ville ? "active" : ""}`}
                 onClick={() => toggleDropdown("ville")}
               >
                 {activeFilters.ville || "Toutes les villes"}
-                <span className="select-arrow">▼</span>
+                <HiOutlineChevronDown className="select-arrow-icon" />
               </div>
 
               {activeDropdown === "ville" && (
@@ -279,15 +327,11 @@ const Filters = ({
                     {filterOptions.villes.map((ville, index) => (
                       <div
                         key={index}
-                        className={`dropdown-item ${
-                          activeFilters.ville === ville ? "selected" : ""
-                        }`}
+                        className={`dropdown-item ${activeFilters.ville === ville ? "selected" : ""}`}
                         onClick={() => selectFilter("ville", ville)}
                       >
                         {ville}
-                        {activeFilters.ville === ville && (
-                          <span className="check">✓</span>
-                        )}
+                        {activeFilters.ville === ville && <HiOutlineCheck className="check-icon" />}
                       </div>
                     ))}
                   </div>
@@ -298,21 +342,14 @@ const Filters = ({
 
           {/* Type Filter */}
           <div className="filter-group">
-            <label className="filter-group-label">
-              Type d'établissement
-              {activeFilters.type && (
-                <span className="filter-value">{activeFilters.type}</span>
-              )}
-            </label>
+            <label className="filter-group-label">Type d'établissement</label>
             <div className="filter-tag-container">
               <div
-                className={`filter-select ${
-                  activeFilters.type ? "active" : ""
-                }`}
+                className={`filter-select ${activeFilters.type ? "active" : ""}`}
                 onClick={() => toggleDropdown("type")}
               >
                 {activeFilters.type || "Tous les types"}
-                <span className="select-arrow">▼</span>
+                <HiOutlineChevronDown className="select-arrow-icon" />
               </div>
 
               {activeDropdown === "type" && (
@@ -321,15 +358,11 @@ const Filters = ({
                     {filterOptions.types.map((type, index) => (
                       <div
                         key={index}
-                        className={`dropdown-item ${
-                          activeFilters.type === type ? "selected" : ""
-                        }`}
+                        className={`dropdown-item ${activeFilters.type === type ? "selected" : ""}`}
                         onClick={() => selectFilter("type", type)}
                       >
                         {type}
-                        {activeFilters.type === type && (
-                          <span className="check">✓</span>
-                        )}
+                        {activeFilters.type === type && <span className="check">✓</span>}
                       </div>
                     ))}
                   </div>
@@ -337,19 +370,13 @@ const Filters = ({
               )}
             </div>
           </div>
+
           {/* Spécialité Filter */}
           <div className="filter-group">
-            <label className="filter-group-label">
-              Spécialité
-              {activeFilters.specialite && (
-                <span className="filter-value">{activeFilters.specialite}</span>
-              )}
-            </label>
+            <label className="filter-group-label">Spécialité</label>
             <div className="filter-tag-container">
               <div
-                className={`filter-select ${
-                  activeFilters.specialite ? "active" : ""
-                }`}
+                className={`filter-select ${activeFilters.specialite ? "active" : ""}`}
                 onClick={() => toggleDropdown("specialite")}
               >
                 {activeFilters.specialite || "Toutes les spécialités"}
@@ -362,17 +389,11 @@ const Filters = ({
                     {filterOptions.specialites.map((specialite, index) => (
                       <div
                         key={index}
-                        className={`dropdown-item ${
-                          activeFilters.specialite === specialite
-                            ? "selected"
-                            : ""
-                        }`}
+                        className={`dropdown-item ${activeFilters.specialite === specialite ? "selected" : ""}`}
                         onClick={() => selectFilter("specialite", specialite)}
                       >
                         {specialite}
-                        {activeFilters.specialite === specialite && (
-                          <span className="check">✓</span>
-                        )}
+                        {activeFilters.specialite === specialite && <span className="check">✓</span>}
                       </div>
                     ))}
                   </div>
@@ -386,51 +407,36 @@ const Filters = ({
             <label className="filter-group-label">
               Fourchette de prix
               <span className="filter-value">
-                {formatPrice(activeFilters.minPrice || priceRange.min)} -{" "}
-                {formatPrice(activeFilters.maxPrice || priceRange.max)}
+                {formatPrice(displayMinPrice)} - {formatPrice(displayMaxPrice)}
               </span>
             </label>
 
             <div className="price-slider-container">
               <div className="slider-wrapper">
-                {/* Active range track */}
                 <div
                   className="active-range-track"
                   style={{
-                    left: `${
-                      (((activeFilters.minPrice || priceRange.min) -
-                        priceRange.min) /
-                        (priceRange.max - priceRange.min)) *
-                      100
-                    }%`,
-                    right: `${
-                      100 -
-                      (((activeFilters.maxPrice || priceRange.max) -
-                        priceRange.min) /
-                        (priceRange.max - priceRange.min)) *
-                        100
-                    }%`,
+                    left: `${((displayMinPrice - priceRange.min) / (priceRange.max - priceRange.min)) * 100}%`,
+                    right: `${100 - ((displayMaxPrice - priceRange.min) / (priceRange.max - priceRange.min)) * 100}%`,
                   }}
                 ></div>
 
-                {/* Min price slider */}
                 <input
                   type="range"
                   name="minPrice"
                   min={priceRange.min}
                   max={priceRange.max}
-                  value={activeFilters.minPrice || priceRange.min}
+                  value={displayMinPrice}
                   onChange={handlePriceChange}
                   className="price-range-slider"
                 />
 
-                {/* Max price slider */}
                 <input
                   type="range"
                   name="maxPrice"
                   min={priceRange.min}
                   max={priceRange.max}
-                  value={activeFilters.maxPrice || priceRange.max}
+                  value={displayMaxPrice}
                   onChange={handlePriceChange}
                   className="price-range-slider"
                 />
@@ -442,8 +448,7 @@ const Filters = ({
               </div>
             </div>
 
-            {(activeFilters.minPrice !== priceRange.min ||
-              activeFilters.maxPrice !== priceRange.max) && (
+            {(activeFilters.minPrice && activeFilters.minPrice !== "") && (
               <button onClick={clearPriceFilter} className="clear-price-btn">
                 Réinitialiser prix
               </button>

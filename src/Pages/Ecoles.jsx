@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { dataService } from "../Services/dataService";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { getSchools, getFilters } from "../Services/api";
 import Filters from "../Components/Filters";
 import SchoolCard from "../Components/SchoolCard";
 import "../Styles/ecoles.css";
@@ -14,22 +14,99 @@ const normalizeString = (str) => {
     .trim();
 };
 
+// Extract price from string (ex: "15000 MAD/an" -> 15000)
+const extractPrice = (priceStr) => {
+  if (!priceStr) return 0;
+  const match = priceStr.match(/\d+/g);
+  return match ? parseInt(match.join("")) : 0;
+};
+
 // Memoized SchoolCard component for better performance
 const MemoizedSchoolCard = React.memo(SchoolCard);
 
+// Pagination component
+const Pagination = ({ currentPage, totalPages, onPageChange }) => {
+  const maxVisiblePages = 5;
+  let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+  let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+  
+  if (endPage - startPage + 1 < maxVisiblePages) {
+    startPage = Math.max(1, endPage - maxVisiblePages + 1);
+  }
+
+  const pages = [];
+  for (let i = startPage; i <= endPage; i++) {
+    pages.push(i);
+  }
+
+  if (totalPages <= 1) return null;
+
+  return (
+    <div className="pagination">
+      <button
+        className="pagination-btn"
+        disabled={currentPage === 1}
+        onClick={() => onPageChange(currentPage - 1)}
+        aria-label="Page précédente"
+      >
+        ◀
+      </button>
+      
+      {startPage > 1 && (
+        <>
+          <button className="pagination-btn" onClick={() => onPageChange(1)}>1</button>
+          {startPage > 2 && <span className="pagination-dots">...</span>}
+        </>
+      )}
+      
+      {pages.map(page => (
+        <button
+          key={page}
+          className={`pagination-btn ${currentPage === page ? 'active' : ''}`}
+          onClick={() => onPageChange(page)}
+        >
+          {page}
+        </button>
+      ))}
+      
+      {endPage < totalPages && (
+        <>
+          {endPage < totalPages - 1 && <span className="pagination-dots">...</span>}
+          <button className="pagination-btn" onClick={() => onPageChange(totalPages)}>
+            {totalPages}
+          </button>
+        </>
+      )}
+      
+      <button
+        className="pagination-btn"
+        disabled={currentPage === totalPages}
+        onClick={() => onPageChange(currentPage + 1)}
+        aria-label="Page suivante"
+      >
+        ▶
+      </button>
+    </div>
+  );
+};
+
 function Ecoles() {
   const [schools, setSchools] = useState([]);
-  const [filteredSchools, setFilteredSchools] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [filterOptions, setFilterOptions] = useState({
+    villes: [],
+    types: [],
+    specialites: []
+  });
+  const [viewMode, setViewMode] = useState("grid");
 
-  // LOCAL filters - for UI changes only
+  // LOCAL filters - for UI changes only (tous inactifs par défaut)
   const [localFilters, setLocalFilters] = useState({
     ville: "",
     type: "",
     specialite: "",
-    minPrice: 0,
-    maxPrice: 20000,
+    minPrice: null,
+    maxPrice: null,
   });
 
   // APPLIED filters - actual filters that affect results
@@ -37,80 +114,99 @@ function Ecoles() {
     ville: "",
     type: "",
     specialite: "",
-    minPrice: 0,
-    maxPrice: 20000,
+    minPrice: null,
+    maxPrice: null,
   });
 
   const [sortBy, setSortBy] = useState("note");
+  const [priceRange, setPriceRange] = useState({ min: 0, max: 20000 });
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 9;
 
-  // Fetch all schools on component mount
+  // Load schools and filter options on mount
   useEffect(() => {
     loadSchools();
+    loadFilterOptions();
   }, []);
 
-  // Apply filters ONLY when appliedFilters, sort, or search changes
+  // Reset to page 1 when filters or sort change
   useEffect(() => {
-    applyFilters();
-  }, [appliedFilters, sortBy, schools, searchQuery]);
+    setCurrentPage(1);
+  }, [appliedFilters, sortBy]);
 
-  const loadSchools = async () => {
+  const loadFilterOptions = useCallback(async () => {
+    try {
+      const response = await getFilters();
+      // Gestion des différentes structures de réponse
+      let filterData = response.data;
+      if (response.data && response.data.data) {
+        filterData = response.data.data;
+      }
+      setFilterOptions({
+        villes: filterData.villes || [],
+        types: filterData.types || [],
+        specialites: filterData.specialites || []
+      });
+    } catch (error) {
+      console.error("Error loading filter options:", error);
+    }
+  }, []);
+
+  const loadSchools = useCallback(async () => {
     try {
       setLoading(true);
-      const allSchools = await dataService.getAllEcoles();
+      const response = await getSchools();
+      
+      // Gestion des différentes structures de réponse
+      let allSchools = [];
+      if (response.data && response.data.data) {
+        // Structure avec { success: true, data: [...] }
+        allSchools = response.data.data;
+      } else if (Array.isArray(response.data)) {
+        // Structure directe [...]
+        allSchools = response.data;
+      } else {
+        allSchools = [];
+      }
+      
       setSchools(allSchools);
-      setFilteredSchools(allSchools);
 
-      // Calculate price range
+      // Calculate price range from schools
       const prices = allSchools
-        .map((school) => {
-          const priceStr = school.cout || "0";
-          const match = priceStr.match(/\d+/g);
-          return match ? parseInt(match.join("")) : 0;
-        })
-        .filter((price) => !isNaN(price));
+        .map((school) => extractPrice(school.cout))
+        .filter((price) => !isNaN(price) && price > 0);
 
       const minPrice = prices.length > 0 ? Math.min(...prices) : 0;
       const maxPrice = prices.length > 0 ? Math.max(...prices) : 20000;
+      setPriceRange({ min: minPrice, max: maxPrice });
 
-      // Initialize both filter states
+      // Initial filters: tous vides ou null (pas de filtre actif par défaut)
       const initialFilters = {
         ville: "",
         type: "",
         specialite: "",
-        minPrice: minPrice,
-        maxPrice: maxPrice,
+        minPrice: null,
+        maxPrice: null,
       };
 
       setLocalFilters(initialFilters);
       setAppliedFilters(initialFilters);
     } catch (error) {
       console.error("Error loading schools:", error);
+      setSchools([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const applyFilters = () => {
+  // Filtered schools calculation
+  const filteredSchools = useMemo(() => {
     let results = [...schools];
 
-    // Apply search filter if query exists
-    if (searchQuery.trim()) {
-      const normalizedQuery = normalizeString(searchQuery);
-      results = results.filter((school) => {
-        const schoolName = normalizeString(school.nom);
-        const schoolCity = normalizeString(school.ville);
-        const schoolType = normalizeString(school.type);
-
-        return (
-          schoolName.includes(normalizedQuery) ||
-          schoolCity.includes(normalizedQuery) ||
-          schoolType.includes(normalizedQuery)
-        );
-      });
-    }
-
-    // Use APPLIED filters (not local filters)
-    if (appliedFilters.ville) {
+    // Apply ville filter
+    if (appliedFilters.ville && appliedFilters.ville !== "") {
       const normalizedVille = normalizeString(appliedFilters.ville);
       results = results.filter((school) => {
         const schoolVille = normalizeString(school.ville);
@@ -118,7 +214,8 @@ function Ecoles() {
       });
     }
 
-    if (appliedFilters.type) {
+    // Apply type filter
+    if (appliedFilters.type && appliedFilters.type !== "") {
       const normalizedType = normalizeString(appliedFilters.type);
       results = results.filter((school) => {
         const schoolType = normalizeString(school.type);
@@ -126,28 +223,28 @@ function Ecoles() {
       });
     }
 
-    if (appliedFilters.specialite) {
+    // Apply specialite filter (check in formations)
+    if (appliedFilters.specialite && appliedFilters.specialite !== "") {
       const normalizedSpecialite = normalizeString(appliedFilters.specialite);
       results = results.filter((school) => {
-        if (!school.specialites || !Array.isArray(school.specialites))
-          return false;
-
-        return school.specialites.some((specialite) => {
-          const normalizedSchoolSpecialite = normalizeString(specialite);
-          return normalizedSchoolSpecialite === normalizedSpecialite;
-        });
+        if (school.formations && Array.isArray(school.formations)) {
+          return school.formations.some((formation) => {
+            const formationName = normalizeString(formation.nom);
+            return formationName.includes(normalizedSpecialite);
+          });
+        }
+        return false;
       });
     }
 
-    // Apply price filter using APPLIED filters
-    results = results.filter((school) => {
-      const priceStr = school.cout || "0";
-      const match = priceStr.match(/\d+/g);
-      const price = match ? parseInt(match.join("")) : 0;
-      return (
-        price >= appliedFilters.minPrice && price <= appliedFilters.maxPrice
-      );
-    });
+    // Apply price filter
+    if (appliedFilters.minPrice !== null && appliedFilters.minPrice !== "" &&
+        appliedFilters.maxPrice !== null && appliedFilters.maxPrice !== "") {
+      results = results.filter((school) => {
+        const price = extractPrice(school.cout);
+        return price >= appliedFilters.minPrice && price <= appliedFilters.maxPrice;
+      });
+    }
 
     // Apply sorting
     results.sort((a, b) => {
@@ -159,72 +256,62 @@ function Ecoles() {
             sensitivity: "base",
           });
         case "price":
-          const getPrice = (priceStr) => {
-            const match = (priceStr || "0").match(/\d+/g);
-            return match ? parseInt(match.join("")) : 0;
-          };
-          return getPrice(a.cout) - getPrice(b.cout);
+          return extractPrice(a.cout) - extractPrice(b.cout);
         default:
           return 0;
       }
     });
 
-    setFilteredSchools(results);
-  };
+    return results;
+  }, [schools, appliedFilters, sortBy]);
 
-  // Handle search from SearchBar or local search
-  const handleSearch = (normalizedQuery, originalQuery) => {
-    setSearchQuery(normalizedQuery);
-  };
+  // Paginated schools
+  const paginatedSchools = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    return filteredSchools.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredSchools, currentPage, itemsPerPage]);
 
-  // Update LOCAL filters when user changes them in UI
-  const handleFilterChange = (newFilters) => {
+  const totalPages = Math.ceil(filteredSchools.length / itemsPerPage);
+  
+  const schoolStats = useMemo(() => ({
+    total: schools.length,
+    filtered: filteredSchools.length,
+    hasResults: filteredSchools.length > 0,
+    currentPage,
+    totalPages,
+    startItem: filteredSchools.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0,
+    endItem: Math.min(currentPage * itemsPerPage, filteredSchools.length),
+  }), [schools.length, filteredSchools.length, currentPage, totalPages, itemsPerPage]);
+
+  const handleFilterChange = useCallback((newFilters) => {
     setLocalFilters(newFilters);
-  };
+  }, []);
 
-  // Apply LOCAL filters to APPLIED filters when user clicks "Apply"
-  const handleApplyFilters = () => {
+  const handleApplyFilters = useCallback(() => {
     setAppliedFilters(localFilters);
-  };
+  }, [localFilters]);
 
-  // Reset both filter states
-  const resetFilters = () => {
-    const prices = schools
-      .map((school) => {
-        const priceStr = school.cout || "0";
-        const match = priceStr.match(/\d+/g);
-        return match ? parseInt(match.join("")) : 0;
-      })
-      .filter((price) => !isNaN(price));
-
-    const minPrice = prices.length > 0 ? Math.min(...prices) : 0;
-    const maxPrice = prices.length > 0 ? Math.max(...prices) : 20000;
-
+  const resetFilters = useCallback(() => {
     const resetFiltersState = {
       ville: "",
       type: "",
       specialite: "",
-      minPrice: minPrice,
-      maxPrice: maxPrice,
+      minPrice: null,
+      maxPrice: null,
     };
-
     setLocalFilters(resetFiltersState);
     setAppliedFilters(resetFiltersState);
-    setSearchQuery("");
-  };
+    setCurrentPage(1);
+  }, []);
 
-  const handleSortChange = (sortValue) => {
+  const handleSortChange = useCallback((sortValue) => {
     setSortBy(sortValue);
-  };
+  }, []);
 
-  // Memoize expensive calculations
-  const schoolStats = useMemo(() => {
-    return {
-      total: schools.length,
-      filtered: filteredSchools.length,
-      hasResults: filteredSchools.length > 0,
-    };
-  }, [schools.length, filteredSchools.length]);
+  const handlePageChange = useCallback((page) => {
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
 
   if (loading) {
     return (
@@ -237,18 +324,18 @@ function Ecoles() {
 
   return (
     <div className="ecoles-page">
-      {/* Page Header */}
-      <div className="page-header">
-        <h1>Liste des Écoles</h1>
-        <p className="page-subtitle">
-          Découvrez toutes les écoles disponibles. Filtrez par ville, type,
-          spécialité ou prix.
-        </p>
+      {/* Hero Section */}
+      <div className="ecoles-hero">
+        <div className="ecoles-hero-content">
+          <h1 className="ecoles-hero-title">
+            Trouvez votre <span className="highlight">école idéale</span>
+          </h1>
+        </div>
       </div>
 
-      <div className="ecoles-container">
-        {/* Centered Filter Component */}
-        <div className="centered-filters-container">
+      {/* Filters Section with Stats integrated */}
+      <div className="filters-wrapper">
+        <div className="filters-stats-container">
           <Filters
             activeFilters={localFilters}
             onFilterChange={handleFilterChange}
@@ -258,33 +345,44 @@ function Ecoles() {
             onSortChange={handleSortChange}
             filteredCount={schoolStats.filtered}
             totalCount={schoolStats.total}
+            filterOptions={filterOptions}
           />
         </div>
 
-        {/* Main Content */}
+        {/* Schools Grid/List */}
         <main className="schools-main">
-          {/* Schools Grid */}
           {schoolStats.hasResults ? (
-            <div className="schools-grid">
-              {filteredSchools.map((school) => (
-                <MemoizedSchoolCard
-                  key={school.idEcole || school.id}
-                  school={school}
-                />
-              ))}
-            </div>
+            <>
+              <div className={`schools-${viewMode}`}>
+                {paginatedSchools.map((school, index) => (
+                  <div 
+                    key={school.id} 
+                    className="school-item"
+                    style={{ animationDelay: `${index * 0.05}s` }}
+                  >
+                    <MemoizedSchoolCard school={school} />
+                  </div>
+                ))}
+              </div>
+              
+              {/* Pagination */}
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+              />
+            </>
           ) : (
             <div className="no-results">
-              <div className="no-results-content">
-                <h3>Aucune école ne correspond à vos critères</h3>
-                <p>
-                  Essayez de modifier vos filtres ou votre recherche pour voir
-                  plus de résultats.
-                </p>
-                <button onClick={resetFilters} className="reset-filters-btn">
-                  Réinitialiser tous les filtres
-                </button>
-              </div>
+              <div className="no-results-icon">🔍</div>
+              <h3>Aucune école ne correspond à vos critères</h3>
+              <p>
+                Essayez de modifier vos filtres ou votre recherche pour voir
+                plus de résultats.
+              </p>
+              <button onClick={resetFilters} className="reset-filters-btn">
+                Réinitialiser tous les filtres
+              </button>
             </div>
           )}
         </main>

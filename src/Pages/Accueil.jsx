@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Link } from "react-router-dom";
 import SearchBar from "../Components/SearchBar";
 import SchoolCard from "../Components/SchoolCard";
-import { dataService } from "../Services/dataService";
+import { getSchools, getFilters } from "../Services/api";
 import "../Styles/accueil.css";
 
 // Helper function to remove accents for accent-insensitive search
@@ -16,41 +16,131 @@ const MemoizedSchoolCard = React.memo(SchoolCard);
 
 function Accueil() {
   const [featuredSchools, setFeaturedSchools] = useState([]);
-  const [rabatSchools, setRabatSchools] = useState([]);
-  const [allSchools, setAllSchools] = useState([]); // Store all schools for local filtering
+  const [allSchools, setAllSchools] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [filters, setFilters] = useState({});
   const [searchQuery, setSearchQuery] = useState("");
+  const [filterOptions, setFilterOptions] = useState({
+    villes: [],
+    types: [],
+    specialites: []
+  });
+
+  // Carousel state for infinite scroll
+  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const carouselRef = useRef(null);
+  const animationRef = useRef(null);
+  const scrollSpeed = 1.5;
 
   useEffect(() => {
     loadSchools();
+    loadFilterOptions();
   }, []);
+
+  // Auto-play carousel with infinite continuous scroll
+  useEffect(() => {
+    if (isAutoPlaying && featuredSchools.length > 0 && carouselRef.current) {
+      const animate = () => {
+        if (carouselRef.current) {
+          const scrollWidth = carouselRef.current.scrollWidth;
+          let newPosition = carouselRef.current.scrollLeft + scrollSpeed;
+          
+          if (newPosition >= scrollWidth / 1.5) {
+            const resetPosition = newPosition - (scrollWidth / 3);
+            carouselRef.current.scrollLeft = resetPosition;
+            newPosition = resetPosition + scrollSpeed;
+          }
+          
+          carouselRef.current.scrollLeft = newPosition;
+        }
+        animationRef.current = requestAnimationFrame(animate);
+      };
+      animationRef.current = requestAnimationFrame(animate);
+    }
+    return () => {
+      if (animationRef.current) {
+        cancelAnimationFrame(animationRef.current);
+      }
+    };
+  }, [isAutoPlaying, featuredSchools.length]);
+
+  // Stop auto-play on hover
+  const handleMouseEnter = () => {
+    setIsAutoPlaying(false);
+    if (animationRef.current) {
+      cancelAnimationFrame(animationRef.current);
+    }
+  };
+
+  const handleMouseLeave = () => {
+    setIsAutoPlaying(true);
+  };
+
+  const scroll = (direction) => {
+    if (carouselRef.current) {
+      const scrollAmount = 300;
+      const newPosition = carouselRef.current.scrollLeft + (direction === "left" ? -scrollAmount : scrollAmount);
+      carouselRef.current.scrollTo({
+        left: newPosition,
+        behavior: "smooth"
+      });
+    }
+  };
+
+  const loadFilterOptions = async () => {
+    try {
+      const response = await getFilters();
+      // Gestion des différentes structures de réponse
+      let filterData = response.data;
+      if (response.data && response.data.data) {
+        filterData = response.data.data;
+      }
+      setFilterOptions({
+        villes: filterData.villes || [],
+        types: filterData.types || [],
+        specialites: filterData.specialites || []
+      });
+    } catch (error) {
+      console.error("Error loading filter options:", error);
+    }
+  };
 
   const loadSchools = async () => {
     try {
       setLoading(true);
+      const response = await getSchools();
+      
+      // Gestion des différentes structures de réponse
+      let schools = [];
+      if (response.data && response.data.data) {
+        schools = response.data.data;
+      } else if (Array.isArray(response.data)) {
+        schools = response.data;
+      } else {
+        schools = [];
+      }
+      
+      setAllSchools(schools);
 
-      const schools = await dataService.getAllEcoles();
-      setAllSchools(schools); // Store all schools
-
-      const topRated = [...schools].sort((a, b) => b.note - a.note).slice(0, 6);
-
-      const rabat = schools
-        .filter((school) => school.ville === "Rabat")
-        .slice(0, 4);
-
+      const topRated = [...schools]
+        .sort((a, b) => (b.note || 0) - (a.note || 0))
+        .slice(0, 8);
       setFeaturedSchools(topRated);
-      setRabatSchools(rabat);
     } catch (error) {
       console.error("Error loading schools:", error);
+      setAllSchools([]);
+      setFeaturedSchools([]);
     } finally {
       setLoading(false);
     }
   };
 
-  // Local search function for accent-insensitive search
+  // Dupliquer les écoles pour un défilement infini (3x)
+  const infiniteSchools = [...featuredSchools, ...featuredSchools, ...featuredSchools];
+
+  // Local search function
   const performLocalSearch = useCallback(
     (searchTerm, currentFilters) => {
       if (
@@ -65,14 +155,12 @@ function Accueil() {
 
       let results = [...allSchools];
 
-      // Apply text search
       if (searchTerm.trim()) {
         const normalizedQuery = removeAccents(searchTerm.toLowerCase());
         results = results.filter((school) => {
           const schoolName = removeAccents(school.nom?.toLowerCase() || "");
           const schoolCity = removeAccents(school.ville?.toLowerCase() || "");
           const schoolType = removeAccents(school.type?.toLowerCase() || "");
-
           return (
             schoolName.includes(normalizedQuery) ||
             schoolCity.includes(normalizedQuery) ||
@@ -81,11 +169,8 @@ function Accueil() {
         });
       }
 
-      // Apply filters with accent-insensitive matching
       if (currentFilters.ville) {
-        const normalizedVille = removeAccents(
-          currentFilters.ville.toLowerCase()
-        );
+        const normalizedVille = removeAccents(currentFilters.ville.toLowerCase());
         results = results.filter((school) => {
           const schoolVille = removeAccents(school.ville?.toLowerCase() || "");
           return schoolVille === normalizedVille;
@@ -101,18 +186,13 @@ function Accueil() {
       }
 
       if (currentFilters.specialite) {
-        const normalizedSpecialite = removeAccents(
-          currentFilters.specialite.toLowerCase()
-        );
+        const normalizedSpecialite = removeAccents(currentFilters.specialite.toLowerCase());
         results = results.filter((school) => {
-          if (!school.specialites || !Array.isArray(school.specialites))
+          if (!school.formations || !Array.isArray(school.formations))
             return false;
-
-          return school.specialites.some((specialite) => {
-            const normalizedSchoolSpecialite = removeAccents(
-              specialite.toLowerCase()
-            );
-            return normalizedSchoolSpecialite === normalizedSpecialite;
+          return school.formations.some((formation) => {
+            const formationName = removeAccents(formation.nom?.toLowerCase() || "");
+            return formationName.includes(normalizedSpecialite);
           });
         });
       }
@@ -125,21 +205,12 @@ function Accueil() {
   const handleSearch = useCallback(
     (normalizedQuery, originalQuery) => {
       setSearchQuery(normalizedQuery);
-
-      if (
-        !normalizedQuery.trim() &&
-        !filters.ville &&
-        !filters.specialite &&
-        !filters.type
-      ) {
+      if (!normalizedQuery.trim() && !filters.ville && !filters.specialite && !filters.type) {
         setIsSearching(false);
         setSearchResults([]);
         return;
       }
-
       setIsSearching(true);
-
-      // Perform local search with accent-insensitive matching
       const results = performLocalSearch(normalizedQuery, filters);
       setSearchResults(results);
     },
@@ -148,23 +219,13 @@ function Accueil() {
 
   const handleFilter = useCallback(
     (newFilters) => {
-      console.log("Applying filters:", newFilters);
       setFilters(newFilters);
-
-      if (
-        !searchQuery.trim() &&
-        !newFilters.ville &&
-        !newFilters.specialite &&
-        !newFilters.type
-      ) {
+      if (!searchQuery.trim() && !newFilters.ville && !newFilters.specialite && !newFilters.type) {
         setIsSearching(false);
         setSearchResults([]);
         return;
       }
-
       setIsSearching(true);
-
-      // Perform local search with new filters
       const results = performLocalSearch(searchQuery, newFilters);
       setSearchResults(results);
     },
@@ -175,18 +236,11 @@ function Accueil() {
     (filterType) => {
       const updatedFilters = { ...filters, [filterType]: "" };
       setFilters(updatedFilters);
-
-      if (
-        !searchQuery.trim() &&
-        !updatedFilters.ville &&
-        !updatedFilters.specialite &&
-        !updatedFilters.type
-      ) {
+      if (!searchQuery.trim() && !updatedFilters.ville && !updatedFilters.specialite && !updatedFilters.type) {
         setIsSearching(false);
         setSearchResults([]);
         return;
       }
-
       const results = performLocalSearch(searchQuery, updatedFilters);
       setSearchResults(results);
     },
@@ -220,19 +274,49 @@ function Accueil() {
 
   const displayedResults = getDisplayedResults();
   const hasActiveFilters = filters.ville || filters.specialite || filters.type;
-  const hasActiveSearch =
-    isSearching && (searchQuery.trim() || hasActiveFilters);
+  const hasActiveSearch = isSearching && (searchQuery.trim() || hasActiveFilters);
 
   return (
     <div className="accueil-page">
-      {/* Hero Section with Search */}
       <section className="accueil-hero">
         <div className="accueil-search-container">
           <SearchBar onSearch={handleSearch} onFilter={handleFilter} />
         </div>
       </section>
 
-      {/* Results Section */}
+      {/* Carousel horizontal continu - uniquement si pas de recherche active */}
+      {!hasActiveSearch && featuredSchools.length > 0 && (
+        <section className="accueil-carousel-section">
+          <div className="carousel-header">
+            <h2 className="carousel-title">Écoles recommandées</h2>
+          </div>
+
+          <div 
+            className="carousel-wrapper"
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
+          >
+            <button className="carousel-arrow prev" onClick={() => scroll("left")}>
+              ◀
+            </button>
+
+            <div className="carousel-container" ref={carouselRef}>
+              <div className="carousel-track-horizontal">
+                {infiniteSchools.map((school, index) => (
+                  <div key={`${school.id}-${index}`} className="carousel-card">
+                    <MemoizedSchoolCard school={school} />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <button className="carousel-arrow next" onClick={() => scroll("right")}>
+              ▶
+            </button>
+          </div>
+        </section>
+      )}
+
       <section className="accueil-results">
         {hasActiveSearch ? (
           <>
@@ -245,7 +329,7 @@ function Accueil() {
             {displayedResults.length > 0 ? (
               <div className="accueil-schools-grid">
                 {displayedResults.map((school) => (
-                  <MemoizedSchoolCard key={school.idEcole} school={school} />
+                  <MemoizedSchoolCard key={school.id} school={school} />
                 ))}
               </div>
             ) : (
@@ -260,7 +344,6 @@ function Accueil() {
               </div>
             )}
 
-            {/* Active Filters Display */}
             {hasActiveFilters && (
               <div className="accueil-active-filters">
                 <p>Filtres actifs:</p>
@@ -268,44 +351,23 @@ function Accueil() {
                   {filters.ville && (
                     <span className="accueil-filter-tag">
                       Ville: {filters.ville}
-                      <button
-                        onClick={() => clearFilter("ville")}
-                        className="accueil-remove-filter"
-                        aria-label="Supprimer le filtre ville"
-                      >
-                        ✕
-                      </button>
+                      <button onClick={() => clearFilter("ville")} className="accueil-remove-filter">✕</button>
                     </span>
                   )}
                   {filters.specialite && (
                     <span className="accueil-filter-tag">
                       Spécialité: {filters.specialite}
-                      <button
-                        onClick={() => clearFilter("specialite")}
-                        className="accueil-remove-filter"
-                        aria-label="Supprimer le filtre spécialité"
-                      >
-                        ✕
-                      </button>
+                      <button onClick={() => clearFilter("specialite")} className="accueil-remove-filter">✕</button>
                     </span>
                   )}
                   {filters.type && (
                     <span className="accueil-filter-tag">
                       Type: {filters.type}
-                      <button
-                        onClick={() => clearFilter("type")}
-                        className="accueil-remove-filter"
-                        aria-label="Supprimer le filtre type"
-                      >
-                        ✕
-                      </button>
+                      <button onClick={() => clearFilter("type")} className="accueil-remove-filter">✕</button>
                     </span>
                   )}
                   {(filters.ville || filters.specialite || filters.type) && (
-                    <button
-                      onClick={clearAllFilters}
-                      className="accueil-clear-all-filters"
-                    >
+                    <button onClick={clearAllFilters} className="accueil-clear-all-filters">
                       Effacer tous
                     </button>
                   )}
@@ -314,40 +376,13 @@ function Accueil() {
             )}
           </>
         ) : (
-          <>
-            <h2 className="accueil-title">Écoles recommandées</h2>
-            <div className="accueil-schools-grid">
-              {featuredSchools.map((school) => (
-                <MemoizedSchoolCard key={school.idEcole} school={school} />
-              ))}
-            </div>
-
-            <div className="accueil-view-all">
-              <Link to="/ecoles" className="accueil-view-all-btn">
-                Voir toutes les écoles →
-              </Link>
-            </div>
-          </>
-        )}
-      </section>
-
-      {/* Rabat Schools Section (only show when not searching) */}
-      {!hasActiveSearch && (
-        <section className="accueil-city-section">
-          <div className="accueil-section-header">
-            <h2 className="accueil-title">Écoles à Rabat</h2>
-            <Link to="/ecoles?ville=Rabat" className="accueil-city-link">
-              Voir toutes les écoles à Rabat →
+          <div className="accueil-view-all-container">
+            <Link to="/ecoles" className="accueil-view-all-btn">
+              Voir toutes les écoles →
             </Link>
           </div>
-
-          <div className="accueil-schools-grid">
-            {rabatSchools.map((school) => (
-              <MemoizedSchoolCard key={school.idEcole} school={school} />
-            ))}
-          </div>
-        </section>
-      )}
+        )}
+      </section>
     </div>
   );
 }

@@ -1,10 +1,11 @@
 import React from 'react';
+import { HiOutlineRocketLaunch, HiOutlineBuildingLibrary, HiOutlineClock, HiOutlineAcademicCap, HiOutlineStar, HiOutlineBookOpen } from "react-icons/hi2";
 
 function OverviewTab({ school }) {
   return (
     <div className="overview-tab">
       <div className="description-section">
-        <h3>Présentation</h3>
+        <h3><HiOutlineBookOpen className="presentation-icon-hi" /> Présentation</h3>
         <p className="school-description">
           {school.presentation || school.description}
         </p>
@@ -17,7 +18,7 @@ function OverviewTab({ school }) {
             <ul className="mission-list">
               {school.missions.map((mission, index) => (
                 <li key={index} className="mission-item">
-                  <span className="mission-icon">🎯</span>
+                  <HiOutlineRocketLaunch className="mission-icon-hi" />
                   <span className="mission-text">{mission}</span>
                 </li>
               ))}
@@ -28,7 +29,7 @@ function OverviewTab({ school }) {
 
       <div className="quick-info-grid">
         <div className="info-card">
-          <span className="info-icon">🏫</span>
+          <HiOutlineBuildingLibrary className="info-icon-hi" />
           <div className="info-content">
             <h4>Type d'établissement</h4>
             <p>{school.type}</p>
@@ -36,7 +37,7 @@ function OverviewTab({ school }) {
         </div>
 
         <div className="info-card">
-          <span className="info-icon">⏱️</span>
+          <HiOutlineClock className="info-icon-hi" />
           <div className="info-content">
             <h4>Durée des études</h4>
             <p>{school.dureeEtudes}</p>
@@ -44,7 +45,7 @@ function OverviewTab({ school }) {
         </div>
 
         <div className="info-card">
-          <span className="info-icon">🎓</span>
+          <HiOutlineAcademicCap className="info-icon-hi" />
           <div className="info-content">
             <h4>Diplôme délivré</h4>
             <p>{school.diplome}</p>
@@ -52,7 +53,7 @@ function OverviewTab({ school }) {
         </div>
 
         <div className="info-card">
-          <span className="info-icon">⭐</span>
+          <HiOutlineStar className="info-icon-hi" />
           <div className="info-content">
             <h4>Note moyenne</h4>
             <p>{school.note}/5</p>

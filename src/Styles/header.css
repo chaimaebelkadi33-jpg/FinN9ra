@@ -19,7 +19,6 @@
   background-color: var(--oxford-blue);
   color: var(--cyan);
   width: 100%;
-
   top: 0;
   z-index: 1000;
   box-shadow: 0 4px 20px rgba(0, 33, 71, 0.5);
@@ -61,7 +60,7 @@
   width: 70px;
   height: 70px;
   background: linear-gradient(135deg, var(--oxford-blue), #003366);
-  border: 3px solid var(--cyan);
+  border:3px solid var(--cyan);
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -73,8 +72,8 @@
 }
 
 .logo-image {
-  width: 65px;
-  height: 65px;
+  width: 70px;
+  height: 70px;
   object-fit: contain;
   filter: drop-shadow(0 0 5px rgba(0, 255, 255, 0.7));
   transition: all 0.3s ease;
@@ -183,13 +182,15 @@
   border-radius: 2px;
 }
 
-.login-button {
+/* Login Button & Logout Button - IDENTIQUES */
+.login-button,
+.logout-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   width: auto;
-  background: linear-gradient(135deg, #00ced1, #25c6be);
+  background: linear-gradient(135deg, #00ced1, #7debe3);
   color: white;
   border: 2px solid #00ced1;
   padding: 0.5rem 1.5rem;
@@ -205,10 +206,28 @@
   line-height: 1;
 }
 
-.login-button i.fa-sign-in-alt {
+.login-button i,
+.logout-button i,
+.login-button .nav-icon,
+.logout-button .nav-icon {
   font-size: 1.1rem;
   color: #002147;
-  transform: translateY(-6px);
+}
+
+.login-button:hover,
+.logout-button:hover {
+  /* background: linear-gradient(135deg, #20b2aa, #00ced1); */
+  transform: translateY(-2px);
+  border-color: #00ffff;
+  box-shadow: 0 6px 20px rgba(0, 255, 255, 0.4);
+  color: #002147;
+}
+
+.login-button:hover i,
+.logout-button:hover i,
+.login-button:hover .nav-icon,
+.logout-button:hover .nav-icon {
+  color: #002147;
 }
 
 .login-text {
@@ -218,17 +237,6 @@
   line-height: 1;
 }
 
-.login-button:hover {
-  background: linear-gradient(135deg, #20b2aa, #00ced1);
-  transform: translateY(-2px);
-  border-color: #00ffff;
-  box-shadow: 0 6px 20px rgba(0, 255, 255, 0.4);
-  color: #002147;
-}
-
-.login-button:hover i.fa-sign-in-alt {
-  color: #002147;
-}
 .mobile-toggle {
   display: none;
   background: none;
@@ -238,12 +246,9 @@
   z-index: 10001;
 }
 
-.mobile-toggle i.fa-bars {
-  color: white;
-  font-size: 1.8rem;
-}
-
-.mobile-toggle i.fa-times {
+.mobile-toggle i.fa-bars,
+.mobile-toggle i.fa-times,
+.mobile-toggle .toggle-icon {
   color: white;
   font-size: 1.8rem;
 }
@@ -396,26 +401,58 @@
   color: var(--oxford-blue);
 }
 
-.mobile-nav-link i {
+.mobile-nav-link i,
+.mobile-nav-link .mobile-nav-icon {
   width: 25px;
   text-align: center;
   font-size: 1.1rem;
 }
+
+/* Mobile logout button - identique au login button */
+.mobile-logout-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  background: linear-gradient(135deg, #00ced1, #25c6be);
+  color: white;
+  border: 2px solid #00ced1;
+  padding: 0.8rem 1.5rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-family: "Segoe UI", sans-serif;
+  text-align: center;
+}
+
+.mobile-logout-btn i,
+.mobile-logout-btn .mobile-nav-icon {
+  font-size: 1.1rem;
+  color: #002147;
+}
+
+.mobile-logout-btn:hover {
+  background: linear-gradient(135deg, #20b2aa, #00ced1);
+  transform: translateY(-2px);
+  border-color: #00ffff;
+  box-shadow: 0 6px 20px rgba(0, 255, 255, 0.4);
+  color: #002147;
+}
+
+.mobile-logout-btn:hover i,
+.mobile-logout-btn:hover .mobile-nav-icon {
+  color: #002147;
+}
+
 .mobile-nav-item .login-button {
-  width: 50%;
+  width: 100%;
   text-align: center;
   padding: 0.8rem 1.5rem;
-  height: 50px;
+  height: auto;
   margin-top: 0.5rem;
-}
-
-.mobile-nav-item .login-button i.fa-sign-in-alt {
-  font-size: 1.15rem;
-  height: 29px;
-}
-
-.mobile-nav-item .login-button .login-text {
-  font-size: 1.05rem;
 }
 
 @media (max-width: 1200px) {
@@ -432,8 +469,8 @@
   }
 
   .logo-container {
-    width: 65px;
-    height: 65px;
+    width: 70px;
+    height: 70px;
   }
 
   .nav-link {
@@ -467,12 +504,6 @@
 
   .nav-link {
     padding: 0.6rem 1rem;
-    font-size: 0.95rem;
-  }
-
-  .language-toggle,
-  .login-button {
-    padding: 0.6rem 1.2rem;
     font-size: 0.95rem;
   }
 }
@@ -518,10 +549,6 @@
     font-size: 1.4rem;
   }
 
-  /* .brand-subtitle {
-    display: none;
-  } */
-
   .logo-container {
     width: 50px;
     height: 50px;
@@ -533,5 +560,49 @@
 
   .mobile-brand-text h2 {
     font-size: 1.3rem;
+  }
+}
+/* Admin badge dans le header */
+.admin-link {
+  position: relative;
+}
+
+.admin-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  background: #f44336;
+  color: white;
+  font-size: 0.7rem;
+  font-weight: bold;
+  padding: 2px 6px;
+  border-radius: 50%;
+  min-width: 18px;
+  text-align: center;
+  animation: pulse 1.5s infinite;
+}
+
+.mobile-admin-badge {
+  background: #f44336;
+  color: white;
+  font-size: 0.7rem;
+  font-weight: bold;
+  padding: 2px 8px;
+  border-radius: 20px;
+  margin-left: 8px;
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
   }
 }

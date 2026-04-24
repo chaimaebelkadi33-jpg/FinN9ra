@@ -5,13 +5,51 @@ import React, {
   useMemo,
   useRef,
 } from "react";
-import { dataService } from "../Services/dataService";
+import { getSchools, searchSchools, getFilters } from "../Services/api";
+import {
+  HiOutlineBuildingLibrary,
+  HiOutlineMapPin,
+  HiOutlineMagnifyingGlass,
+  HiOutlineTag,
+  HiOutlineXMark,
+} from "react-icons/hi2";
 import "../Styles/searchBar.css";
 
 // Helper function to remove accents for accent-insensitive search
 const removeAccents = (str) => {
   if (!str) return "";
   return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+};
+
+const extractPayload = (responseData) => {
+  if (Array.isArray(responseData)) {
+    return responseData;
+  }
+
+  if (responseData && Array.isArray(responseData.data)) {
+    return responseData.data;
+  }
+
+  return [];
+};
+
+const extractFilterOptions = (responseData) => {
+  if (responseData?.data) {
+    return responseData.data;
+  }
+
+  return responseData || {};
+};
+
+const getSuggestionIcon = (matchType) => {
+  switch (matchType) {
+    case "city":
+      return HiOutlineMapPin;
+    case "type":
+      return HiOutlineTag;
+    default:
+      return HiOutlineBuildingLibrary;
+  }
 };
 
 // Debounce function to limit the rate of function execution
@@ -49,19 +87,20 @@ const SearchBar = ({ onSearch, onFilter }) => {
   const searchbarRef = useRef(null);
   const suggestionsRef = useRef(null);
 
-  // Load all schools data for suggestions (optimized)
+  // Store all schools for suggestions
   const [allSchools, setAllSchools] = useState([]);
 
-  // Fetch filter options with loading states
+  // Fetch filter options
   useEffect(() => {
     const loadFilterOptions = async () => {
       try {
         setLoadingFilters(true);
-        const options = await dataService.getFilterOptions();
+        const response = await getFilters();
+        const filterData = extractFilterOptions(response.data);
         setFilterOptions({
-          villes: options.villes,
-          specialites: options.specialites,
-          types: options.types,
+          villes: filterData.villes || [],
+          specialites: filterData.specialites || [],
+          types: filterData.types || [],
         });
       } catch (error) {
         console.error("Error loading filter options:", error);
@@ -73,13 +112,12 @@ const SearchBar = ({ onSearch, onFilter }) => {
     loadFilterOptions();
   }, []);
 
-  // Load schools data for suggestions (optimized - only once)
+  // Load schools data for suggestions
   useEffect(() => {
     const loadSchoolsForSuggestions = async () => {
       try {
-        // If you have a method to get all schools
-        const schools = await dataService.getAllEcoles();
-        setAllSchools(schools || []);
+        const response = await getSchools();
+        setAllSchools(extractPayload(response.data));
         setLoading(false);
       } catch (error) {
         console.error("Error loading schools for suggestions:", error);
@@ -103,11 +141,11 @@ const SearchBar = ({ onSearch, onFilter }) => {
 
       const matchedSuggestions = allSchools
         .filter((school) => {
-          if (!school.nom || !school.ville || !school.type) return false;
+          if (!school.nom && !school.ville && !school.type) return false;
 
-          const schoolName = removeAccents(school.nom.toLowerCase());
-          const schoolCity = removeAccents(school.ville.toLowerCase());
-          const schoolType = removeAccents(school.type.toLowerCase());
+          const schoolName = removeAccents((school.nom || "").toLowerCase());
+          const schoolCity = removeAccents((school.ville || "").toLowerCase());
+          const schoolType = removeAccents((school.type || "").toLowerCase());
 
           return (
             schoolName.includes(queryLower) ||
@@ -115,17 +153,19 @@ const SearchBar = ({ onSearch, onFilter }) => {
             schoolType.includes(queryLower)
           );
         })
-        .slice(0, 5) // Limit to 5 suggestions
+        .slice(0, 5)
         .map((school) => ({
-          id: school.idEcole || school.id,
+          id: school.id,
           name: school.nom,
           type: school.type,
           city: school.ville,
-          matchType: removeAccents(school.nom.toLowerCase()).includes(
+          matchType: removeAccents((school.nom || "").toLowerCase()).includes(
             queryLower
           )
             ? "name"
-            : removeAccents(school.ville.toLowerCase()).includes(queryLower)
+            : removeAccents((school.ville || "").toLowerCase()).includes(
+                queryLower
+              )
             ? "city"
             : "type",
         }));
@@ -135,14 +175,28 @@ const SearchBar = ({ onSearch, onFilter }) => {
     [allSchools]
   );
 
-  // Debounced search handler for better performance
+  // Debounced search handler
   const debouncedSearch = useMemo(
     () =>
-      debounce((searchQuery) => {
+      debounce(async (searchQuery, currentFilters) => {
         if (typeof onSearch === "function") {
-          // Remove accents before sending to parent
           const normalizedQuery = removeAccents(searchQuery);
-          onSearch(normalizedQuery, searchQuery);
+
+          // API search request
+          try {
+            const searchParams = {
+              search: normalizedQuery || undefined,
+              ville: currentFilters.ville || undefined,
+              type: currentFilters.type || undefined,
+              specialite: currentFilters.specialite || undefined,
+            };
+
+            const response = await searchSchools(searchParams);
+            onSearch(normalizedQuery, searchQuery, response.data);
+          } catch (error) {
+            console.error("Search error:", error);
+            onSearch(normalizedQuery, searchQuery, []);
+          }
         }
       }, 300),
     [onSearch]
@@ -151,29 +205,20 @@ const SearchBar = ({ onSearch, onFilter }) => {
   const handleSearch = (e) => {
     const value = e.target.value;
     setQuery(value);
-
-    // Generate suggestions
     generateSuggestions(value);
-
-    // Debounced search
-    debouncedSearch(value);
+    debouncedSearch(value, activeFilters);
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     setShowSuggestions(false);
-    if (typeof onSearch === "function") {
-      onSearch(removeAccents(query), query);
-    }
+    debouncedSearch(query, activeFilters);
   };
 
   const handleSuggestionClick = (suggestion) => {
     setQuery(suggestion.name);
     setShowSuggestions(false);
-
-    if (typeof onSearch === "function") {
-      onSearch(removeAccents(suggestion.name), suggestion.name);
-    }
+    debouncedSearch(suggestion.name, activeFilters);
   };
 
   const toggleDropdown = (filterType) => {
@@ -202,6 +247,9 @@ const SearchBar = ({ onSearch, onFilter }) => {
     if (typeof onFilter === "function") {
       onFilter(newFilters);
     }
+
+    // Re-run the search with the new filters
+    debouncedSearch(query, newFilters);
   };
 
   const clearFilter = (filterType) => {
@@ -215,15 +263,20 @@ const SearchBar = ({ onSearch, onFilter }) => {
     if (typeof onFilter === "function") {
       onFilter(newFilters);
     }
+
+    debouncedSearch(query, newFilters);
   };
 
   const clearAllFilters = () => {
-    setActiveFilters({ ville: "", specialite: "", type: "" });
+    const newFilters = { ville: "", specialite: "", type: "" };
+    setActiveFilters(newFilters);
     setActiveDropdown(null);
 
     if (typeof onFilter === "function") {
-      onFilter({});
+      onFilter(newFilters);
     }
+
+    debouncedSearch(query, newFilters);
   };
 
   // Click outside handler
@@ -239,7 +292,6 @@ const SearchBar = ({ onSearch, onFilter }) => {
         setActiveDropdown(null);
       }
 
-      // Close suggestions when clicking outside
       if (
         showSuggestions &&
         suggestionsRef.current &&
@@ -261,10 +313,9 @@ const SearchBar = ({ onSearch, onFilter }) => {
   useEffect(() => {
     return () => {
       document.body.classList.remove("sb-dropdown-open");
-      // Clear any pending debounced calls
       debouncedSearch.cancel?.();
     };
-  }, []);
+  }, [debouncedSearch]);
 
   const hasActiveFilters =
     activeFilters.ville || activeFilters.specialite || activeFilters.type;
@@ -274,20 +325,24 @@ const SearchBar = ({ onSearch, onFilter }) => {
       <h2 className="searchbar-title">
         ابحث عن مدرستك
         <br />
-        <span>Trouvez votre école</span>
+        <span>Trouvez votre ecole</span>
       </h2>
 
       <form className="searchbar-box" onSubmit={handleSubmit}>
         <input
           type="text"
-          placeholder="...بحث عن مدرستك / Rechercher une école..."
+          placeholder="...ابحث عن مدرستك / Rechercher une ecole..."
           value={query}
           onChange={handleSearch}
           onFocus={() => setShowSuggestions(true)}
-          aria-label="Rechercher une école"
+          aria-label="Rechercher une ecole"
         />
-        <button type="submit" className="search-btn">
-          بحث
+        <button
+          type="submit"
+          className="search-btn"
+          aria-label="Lancer la recherche"
+        >
+          <HiOutlineMagnifyingGlass aria-hidden="true" />
         </button>
 
         {/* Search Suggestions */}
@@ -295,25 +350,39 @@ const SearchBar = ({ onSearch, onFilter }) => {
           <div className="search-suggestions" ref={suggestionsRef}>
             <div className="suggestions-list">
               {suggestions.map((suggestion, index) => (
-                <div
-                  key={`${suggestion.id}-${index}`}
-                  className="suggestion-item"
-                  onClick={() => handleSuggestionClick(suggestion)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyPress={(e) =>
-                    e.key === "Enter" && handleSuggestionClick(suggestion)
-                  }
-                >
-                  <div className="suggestion-name">{suggestion.name}</div>
-                  <div className="suggestion-details">
-                    <span className="suggestion-type">{suggestion.type}</span>
-                    <span className="suggestion-city">
-                      {" "}
-                      - {suggestion.city}
-                    </span>
-                  </div>
-                </div>
+                (() => {
+                  const SuggestionIcon = getSuggestionIcon(suggestion.matchType);
+
+                  return (
+                    <div
+                      key={`${suggestion.id}-${index}`}
+                      className="suggestion-item"
+                      onClick={() => handleSuggestionClick(suggestion)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyPress={(e) =>
+                        e.key === "Enter" && handleSuggestionClick(suggestion)
+                      }
+                    >
+                      <div className="suggestion-icon">
+                        <SuggestionIcon aria-hidden="true" />
+                      </div>
+                      <div className="suggestion-content">
+                        <div className="suggestion-name">{suggestion.name}</div>
+                        <div className="suggestion-details">
+                          <span className="suggestion-type">
+                            <HiOutlineTag aria-hidden="true" />
+                            {suggestion.type}
+                          </span>
+                          <span className="suggestion-city">
+                            <HiOutlineMapPin aria-hidden="true" />
+                            {suggestion.city}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()
               ))}
             </div>
           </div>
@@ -331,16 +400,14 @@ const SearchBar = ({ onSearch, onFilter }) => {
           >
             {activeFilters.ville || "Ville"}
             {activeFilters.ville && (
-              <span
-                className="sb-remove"
+              <HiOutlineXMark
+                className="sb-remove-icon"
                 onClick={(e) => {
                   e.stopPropagation();
                   clearFilter("ville");
                 }}
                 aria-label="Effacer le filtre ville"
-              >
-                ✕
-              </span>
+              />
             )}
           </div>
 
@@ -365,7 +432,7 @@ const SearchBar = ({ onSearch, onFilter }) => {
           )}
         </div>
 
-        {/* Spécialité Filter Tag */}
+        {/* Specialite Filter Tag */}
         <div className="sb-filter-tag-container">
           <div
             className={`sb-filter-tag ${
@@ -375,18 +442,16 @@ const SearchBar = ({ onSearch, onFilter }) => {
             role="button"
             tabIndex={0}
           >
-            {activeFilters.specialite || "Spécialité"}
+            {activeFilters.specialite || "Specialite"}
             {activeFilters.specialite && (
-              <span
-                className="sb-remove"
+              <HiOutlineXMark
+                className="sb-remove-icon"
                 onClick={(e) => {
                   e.stopPropagation();
                   clearFilter("specialite");
                 }}
-                aria-label="Effacer le filtre spécialité"
-              >
-                ✕
-              </span>
+                aria-label="Effacer le filtre specialite"
+              />
             )}
           </div>
 
@@ -421,16 +486,14 @@ const SearchBar = ({ onSearch, onFilter }) => {
           >
             {activeFilters.type || "Type"}
             {activeFilters.type && (
-              <span
-                className="sb-remove"
+              <HiOutlineXMark
+                className="sb-remove-icon"
                 onClick={(e) => {
                   e.stopPropagation();
                   clearFilter("type");
                 }}
                 aria-label="Effacer le filtre type"
-              >
-                ✕
-              </span>
+              />
             )}
           </div>
 
@@ -475,9 +538,8 @@ const SearchBar = ({ onSearch, onFilter }) => {
 };
 
 SearchBar.defaultProps = {
-  onSearch: (query, originalQuery) =>
-    console.log("Search:", query, "Original:", originalQuery),
-  onFilter: (filters) => console.log("Filters:", filters),
+  onSearch: () => {},
+  onFilter: () => {},
 };
 
 export default React.memo(SearchBar);

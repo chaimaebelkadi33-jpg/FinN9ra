@@ -1,12 +1,22 @@
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import schoolsData from "../Data/ecoles.json";
+import { useToast } from "../Components/Toast";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { getSchoolById, getSchoolReviews, addReview } from "../Services/api";
+import { 
+  HiOutlineArrowLeft, 
+  HiOutlineChevronLeft, 
+  HiOutlineChevronRight, 
+  HiOutlineStar, 
+  HiStar,
+  HiOutlineAcademicCap, 
+  HiOutlineMap 
+} from "react-icons/hi2";
+import { useAuth } from "../Context/AuthContext";
 import "../Styles/ecoleDetail.css";
 import "../Styles/OpenStreetMap.css";
 
 // Import tab components
 import OverviewTab from "../Components/EcoleDetails/OverviewTab";
-import AcademiqueTab from "../Components/EcoleDetails/AcademiqueTab";
 import FormationsTab from "../Components/EcoleDetails/FormationsTab";
 import AdmissionTab from "../Components/EcoleDetails/AdmissionTab";
 import ReviewsTab from "../Components/EcoleDetails/ReviewsTab";
@@ -16,38 +26,111 @@ import MapsTab from "../Components/EcoleDetails/MapsTab";
 function EcoleDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { isAuthenticated } = useAuth();
+  const toast = useToast();
+
+  // Scroll en haut de page à chaque changement d'école
+  useEffect(() => {
+    window.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: "instant",
+    });
+  }, [id]);
+
   const [school, setSchool] = useState(null);
+  const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("overview");
   const [expandedSections, setExpandedSections] = useState({});
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isHovering, setIsHovering] = useState(false);
+  const [error, setError] = useState(null);
 
-  useEffect(() => {
-    const foundSchool = schoolsData.find((s) => s.idEcole === parseInt(id));
-    if (foundSchool) {
-      setSchool(foundSchool);
-      // Reset image index when school changes
-      setCurrentImageIndex(0);
+  // Fonction pour revenir à la page précédente avec les filtres
+  const goBack = () => {
+    const from = location.state?.from;
+
+    if (from) {
+      navigate(from);
+    } else {
+      navigate("/ecoles");
     }
-    setLoading(false);
+  };
+
+  // Charger l'école et ses avis
+  useEffect(() => {
+    loadSchool();
+    loadReviews();
   }, [id]);
+
+  const loadSchool = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await getSchoolById(id);
+
+      // Gestion des différentes structures de réponse
+      let schoolData = null;
+      if (response.data && response.data.data) {
+        schoolData = response.data.data;
+      } else if (response.data && response.data.success && response.data.data) {
+        schoolData = response.data.data;
+      } else {
+        schoolData = response.data;
+      }
+
+      setSchool(schoolData);
+    } catch (error) {
+      console.error("Error loading school:", error);
+      setError("Impossible de charger les informations de l'école");
+      setSchool(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadReviews = async () => {
+    try {
+      const response = await getSchoolReviews(id);
+
+      // Gestion des différentes structures de réponse
+      let reviewsData = [];
+      if (response.data && response.data.data) {
+        reviewsData = response.data.data;
+      } else if (Array.isArray(response.data)) {
+        reviewsData = response.data;
+      } else {
+        reviewsData = [];
+      }
+
+      setReviews(reviewsData);
+    } catch (error) {
+      console.error("Error loading reviews:", error);
+      setReviews([]);
+    }
+  };
 
   // Get all images (logo + images array)
   const getAllImages = useCallback(() => {
     if (!school) return [];
 
-    const allImages = [
-      school.logo, // Logo first
-      ...(school.images || []), // Then other images
-    ].filter((img) => img && img.trim() !== ""); // Remove empty/null images
+    const existingImages = [school.logo, ...(school.images || [])].filter(
+      (img) => img && img.trim() !== "",
+    );
 
-    return allImages.length > 0
-      ? allImages
-      : [
-          "https://via.placeholder.com/800x400/4A90E2/FFFFFF?text=" +
-            encodeURIComponent(school.nom),
-        ];
+    if (existingImages.length > 0) {
+      return existingImages;
+    }
+
+    if (school.logo) {
+      return [school.logo];
+    }
+
+    return [
+      `https://via.placeholder.com/800x400/4A90E2/FFFFFF?text=${encodeURIComponent(school.nom)}`,
+    ];
   }, [school]);
 
   // Auto-slide effect
@@ -57,9 +140,9 @@ function EcoleDetails() {
       if (allImages.length > 1) {
         const interval = setInterval(() => {
           setCurrentImageIndex(
-            (prevIndex) => (prevIndex + 1) % allImages.length
+            (prevIndex) => (prevIndex + 1) % allImages.length,
           );
-        }, 4000); // Change image every 4 seconds
+        }, 4000);
 
         return () => clearInterval(interval);
       }
@@ -77,7 +160,7 @@ function EcoleDetails() {
     if (school) {
       const allImages = getAllImages();
       setCurrentImageIndex((prevIndex) =>
-        prevIndex === 0 ? allImages.length - 1 : prevIndex - 1
+        prevIndex === 0 ? allImages.length - 1 : prevIndex - 1,
       );
     }
   }, [school, getAllImages]);
@@ -86,29 +169,38 @@ function EcoleDetails() {
     setCurrentImageIndex(index);
   }, []);
 
-  const renderStars = (rating) => {
+  const renderStars = (rating, onStarClick = null) => {
     const stars = [];
     const fullStars = Math.floor(rating);
     const hasHalfStar = rating % 1 >= 0.5;
+    const isInteractive = typeof onStarClick === "function";
 
     for (let i = 1; i <= 5; i++) {
+      const starKey = i;
+      const commonProps = {
+        key: starKey,
+        className: `star ${isInteractive ? "interactive-star" : ""}`,
+        onClick: isInteractive ? () => onStarClick(i) : null,
+      };
+
       if (i <= fullStars) {
         stars.push(
-          <span key={i} className="star full">
-            ★
-          </span>
+          <HiStar {...commonProps} className={`${commonProps.className} full-hi`} />
         );
-      } else if (i === fullStars + 1 && hasHalfStar) {
+      } else if (i === fullStars + 1 && hasHalfStar && !isInteractive) {
+        // Half stars only show in display mode
         stars.push(
-          <span key={i} className="star half">
-            ★
+          <span key={i} className="star half-hi">
+            <HiStar className="star-full-part" />
+            <HiOutlineStar className="star-outline-part" />
           </span>
         );
       } else {
         stars.push(
-          <span key={i} className="star empty">
-            ☆
-          </span>
+          <HiOutlineStar
+            {...commonProps}
+            className={`${commonProps.className} empty-hi`}
+          />
         );
       }
     }
@@ -122,18 +214,44 @@ function EcoleDetails() {
     }));
   };
 
-  const addReview = (review) => {
-    const reviewToAdd = {
-      id: `rev-${Date.now()}`,
-      ...review,
-      date: new Date().toISOString().split("T")[0],
-      verified: false,
-    };
+  const handleAddReview = async (reviewData) => {
+    if (!isAuthenticated) {
+      toast.warning("Veuillez vous connecter pour laisser un avis");
+      return;
+    }
 
-    setSchool((prev) => ({
-      ...prev,
-      reviews: [...(prev.reviews || []), reviewToAdd],
-    }));
+    try {
+      const response = await addReview({
+        school_id: parseInt(id),
+        rating: reviewData.rating,
+        comment: reviewData.comment,
+      });
+
+      await loadReviews();
+
+      // Mise à jour de la note de l'école
+      if (response.data && response.data.school_note) {
+        setSchool((prev) => ({ ...prev, note: response.data.school_note }));
+      } else if (
+        response.data &&
+        response.data.data &&
+        response.data.data.school_note
+      ) {
+        setSchool((prev) => ({
+          ...prev,
+          note: response.data.data.school_note,
+        }));
+      }
+
+      toast.success("Merci pour votre avis ! Il sera publié après validation par notre équipe de modération.");
+    } catch (error) {
+      if (error.response?.status === 422) {
+        toast.warning("Vous avez déjà laissé un avis pour cette école");
+      } else {
+        console.error("Error adding review:", error);
+        toast.error("Erreur lors de l'envoi de l'avis");
+      }
+    }
   };
 
   if (loading) {
@@ -145,14 +263,30 @@ function EcoleDetails() {
     );
   }
 
+  if (error) {
+    return (
+      <div className="not-found-container">
+        <h2>Erreur</h2>
+        <p>{error}</p>
+        <div className="back-navigation">
+          <button onClick={goBack} className="back-button">
+            <HiOutlineArrowLeft className="back-icon-hi" /> Retour à la liste
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (!school) {
     return (
       <div className="not-found-container">
         <h2>École non trouvée</h2>
         <p>L'école que vous recherchez n'existe pas ou a été déplacée.</p>
-        <button onClick={() => navigate("/ecoles")} className="back-button">
-          ← Retour à la liste des écoles
-        </button>
+        <div className="back-navigation">
+          <button onClick={goBack} className="back-button">
+            <HiOutlineArrowLeft className="back-icon-hi" /> Retour à la liste
+          </button>
+        </div>
       </div>
     );
   }
@@ -170,46 +304,27 @@ function EcoleDetails() {
       encodeURIComponent(school.nom);
   };
 
-  const shouldShowFormationsTab =
-    (school.filiereGestion && school.filiereGestion.length > 0) ||
-    (school.filiereCommerce && school.filiereCommerce.length > 0);
-
-  const shouldShowAcademiqueTab =
-    (school.specialites && school.specialites.length > 0) ||
-    (school.mastersSpecialisesInitiale &&
-      school.mastersSpecialisesInitiale.length > 0) ||
-    (school.mastersSpecialisesUniversite &&
-      school.mastersSpecialisesUniversite.length > 0) ||
-    (school.licencesProfessionnelles &&
-      school.licencesProfessionnelles.length > 0) ||
-    (school.equipements && school.equipements.length > 0);
-
-  const shouldShowContactInfoTab =
-    school.siteWeb ||
-    school.contact ||
-    school.telephone ||
-    school.universiteAffiliation ||
-    school.anneeCreation;
-
   const shouldShowAdmissionTab =
     school.admission || school.debouches || school.cout;
+  const shouldShowContactInfoTab =
+    school.siteWeb || school.contact || school.telephone;
 
   return (
     <div className="ecole-details-container">
-      {/* Back Navigation */}
-      <div className="back-navigation">
-        <button onClick={() => navigate("/ecoles")} className="back-button">
-          ← Retour à la liste
-        </button>
-      </div>
-
-      {/* School Header Info */}
-      <div className="header-section">
+      {/* Back Navigation et Titre sur la même ligne */}
+      <div className="header-top-row">
+        <div className="back-navigation">
+          <button onClick={goBack} className="back-button">
+            <HiOutlineArrowLeft className="back-icon-hi" /> Retour à la liste
+          </button>
+        </div>
         <div className="school-header">
           <h1 className="school-title">{school.nom}</h1>
         </div>
+      </div>
 
-        {/* School Image Slider with Price */}
+      {/* School Image Slider */}
+      <div className="header-section">
         <div
           className="main-image-container"
           onMouseEnter={() => setIsHovering(true)}
@@ -222,7 +337,6 @@ function EcoleDetails() {
             onError={handleImageError}
           />
 
-          {/* Navigation arrows */}
           {allImages.length > 1 && (
             <>
               <button
@@ -233,7 +347,7 @@ function EcoleDetails() {
                 }}
                 aria-label="Image précédente"
               >
-                ◀
+                <HiOutlineChevronLeft />
               </button>
               <button
                 className="nav-arrow next-arrow"
@@ -243,12 +357,11 @@ function EcoleDetails() {
                 }}
                 aria-label="Image suivante"
               >
-                ▶
+                <HiOutlineChevronRight />
               </button>
             </>
           )}
 
-          {/* Image indicators */}
           {allImages.length > 1 && (
             <div className="image-indicators">
               {allImages.map((_, index) => (
@@ -267,16 +380,11 @@ function EcoleDetails() {
             </div>
           )}
 
-          {/* Image counter */}
           {allImages.length > 1 && (
             <div className="image-counter">
               {currentImageIndex + 1} / {allImages.length}
             </div>
           )}
-
-          <div className="image-overlay">
-            <span className="price-tag">{school.cout}</span>
-          </div>
         </div>
       </div>
 
@@ -289,33 +397,16 @@ function EcoleDetails() {
           Aperçu
         </button>
 
-        {shouldShowAcademiqueTab && (
-          <button
-            className={`tab-button ${
-              activeTab === "academique" ? "active" : ""
-            }`}
-            onClick={() => setActiveTab("academique")}
-          >
-            Académique
-          </button>
-        )}
-
-        {shouldShowFormationsTab && (
-          <button
-            className={`tab-button ${
-              activeTab === "formations" ? "active" : ""
-            }`}
-            onClick={() => setActiveTab("formations")}
-          >
-            Formations
-          </button>
-        )}
+        <button
+          className={`tab-button ${activeTab === "formations" ? "active" : ""}`}
+          onClick={() => setActiveTab("formations")}
+        >
+          <HiOutlineAcademicCap className="tab-icon-hi" /> Formations & Spécialités ({school.formations?.length || 0})
+        </button>
 
         {shouldShowAdmissionTab && (
           <button
-            className={`tab-button ${
-              activeTab === "admission" ? "active" : ""
-            }`}
+            className={`tab-button ${activeTab === "admission" ? "active" : ""}`}
             onClick={() => setActiveTab("admission")}
           >
             Admission & Débouchés
@@ -326,7 +417,7 @@ function EcoleDetails() {
           className={`tab-button ${activeTab === "reviews" ? "active" : ""}`}
           onClick={() => setActiveTab("reviews")}
         >
-          ⭐ Avis ({school.reviews?.length || 0})
+          <HiOutlineStar className="tab-icon-hi" /> Avis ({reviews.length})
         </button>
 
         {shouldShowContactInfoTab && (
@@ -342,38 +433,19 @@ function EcoleDetails() {
           className={`tab-button ${activeTab === "maps" ? "active" : ""}`}
           onClick={() => setActiveTab("maps")}
         >
-          🗺️ Carte
+          <HiOutlineMap className="tab-icon-hi" /> Carte
         </button>
       </div>
 
       {/* Tab Content */}
       <div className="tab-content">
         {activeTab === "overview" && <OverviewTab school={school} />}
-        {activeTab === "academique" && (
-          <AcademiqueTab
-            school={school}
-            expandedSections={expandedSections}
-            toggleSection={toggleSection}
-          />
-        )}
-        {activeTab === "formations" && (
-          <FormationsTab
-            school={school}
-            expandedSections={expandedSections}
-            toggleSection={toggleSection}
-          />
-        )}
-        {activeTab === "admission" && (
-          <AdmissionTab
-            school={school}
-            expandedSections={expandedSections}
-            toggleSection={toggleSection}
-          />
-        )}
+        {activeTab === "formations" && <FormationsTab school={school} />}
+        {activeTab === "admission" && <AdmissionTab school={school} />}
         {activeTab === "reviews" && (
           <ReviewsTab
-            school={school}
-            addReview={addReview}
+            school={{ ...school, reviews }}
+            addReview={handleAddReview}
             renderStars={renderStars}
           />
         )}

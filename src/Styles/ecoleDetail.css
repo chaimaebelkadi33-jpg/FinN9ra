@@ -6,11 +6,12 @@
   direction: ltr;
   text-align: left;
   transition: all 0.3s ease;
+  background-color: #ffffff; /* Restoration of original background color */
 }
 
 /* Back Navigation */
 .back-navigation {
-  margin-bottom: 20px;
+  margin-bottom: 0px;
 }
 
 .back-button {
@@ -52,7 +53,7 @@
 .school-title {
   color: #001a36;
   font-size: 2.2rem;
-  margin: 0 0 15px 0;
+  margin: 0 0 10px 0;
   line-height: 1.3;
   font-weight: 700;
   width: 100%;
@@ -70,19 +71,36 @@
 
 .star {
   font-size: 1.1rem;
+  transition: all 0.2s ease;
 }
 
-.star.full {
+.star.full-hi, 
+.star.half-hi .star-full-part {
   color: #ffc107;
 }
 
-.star.half {
-  color: #ffc107;
-  opacity: 0.8;
+.star.half-hi {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.star.empty {
+.star.half-hi .star-outline-part {
   color: #e0e0e0;
+}
+
+.star.empty-hi {
+  color: #e0e0e0;
+}
+
+.star.interactive-star {
+  cursor: pointer;
+}
+
+.star.interactive-star:hover {
+  transform: scale(1.2);
+  filter: brightness(1.1);
 }
 
 .rating-number {
@@ -91,23 +109,25 @@
   font-size: 0.95rem;
 }
 
-/* Main Image Container */
+/* Main Image Container - Version corrigée */
 .main-image-container {
   position: relative;
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
-  height: 300px;
-  width: 80%;
+  width: 100%;
+  height: 400px;
+  max-width: 800px;
   margin: 0 auto;
-  display: flex;
-  flex-direction: column;
+  aspect-ratio: 16 / 9;
+  background-color: #f5f5f5;
   cursor: pointer;
 }
 
 .main-image {
   width: 100%;
   height: 100%;
+  /* object-fit: cover; */
   object-position: center;
   transition: transform 0.7s ease, opacity 0.5s ease;
   display: block;
@@ -208,34 +228,8 @@
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-.image-overlay {
-  position: absolute;
-  bottom: 25px;
-  right: 25px;
-  z-index: 2;
-}
-
-.price-tag {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.95),
-    rgba(255, 255, 255, 0.85)
-  );
-  backdrop-filter: blur(10px);
-  color: #4a90e2;
-  padding: 12px 25px;
-  border-radius: 30px;
-  font-size: 1.2rem;
-  font-weight: 700;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  transition: all 0.3s ease;
-}
-
-.price-tag:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
-}
+/* Le price-tag sur l'image est SUPPRIMÉ */
+/* .image-overlay et .price-tag ont été supprimés */
 
 /* Image transition animation */
 @keyframes fadeIn {
@@ -434,11 +428,6 @@
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.description-section h3::before {
-  content: "📖";
-  font-size: 1.2rem;
 }
 
 .school-description {
@@ -1171,7 +1160,7 @@
   font-size: 1rem;
   font-family: inherit;
   transition: all 0.3s ease;
-  background: white;
+  background: #ffffff;
 }
 
 .form-group input:focus,
@@ -1406,7 +1395,7 @@
   transform: rotate(90deg);
 }
 
-.modal-content {
+.subscription-modal-content {
   padding: 30px;
 }
 
@@ -1728,8 +1717,7 @@
   }
 
   .main-image-container {
-    height: 250px;
-    width: 90%;
+    max-width: 100%;
   }
 
   .nav-arrow {
@@ -1760,13 +1748,6 @@
     right: 15px;
     font-size: 0.8rem;
     padding: 3px 10px;
-  }
-
-  .price-tag {
-    padding: 10px 20px;
-    font-size: 1rem;
-    bottom: 20px;
-    right: 20px;
   }
 
   .tabs-navigation {
@@ -1993,7 +1974,7 @@
     padding: 20px;
   }
 
-  .modal-content {
+  .subscription-modal-content {
     padding: 20px;
   }
 
@@ -2046,8 +2027,7 @@
   }
 
   .main-image-container {
-    height: 200px;
-    width: 95%;
+    max-width: 100%;
   }
 
   .nav-arrow {
@@ -2079,13 +2059,6 @@
     right: 10px;
     font-size: 0.75rem;
     padding: 2px 8px;
-  }
-
-  .price-tag {
-    padding: 8px 16px;
-    font-size: 0.9rem;
-    bottom: 15px;
-    right: 15px;
   }
 
   /* Hide arrows on very small screens */
@@ -2365,9 +2338,7 @@
   }
 
   .main-image-container {
-    flex: 1;
-    height: 100px;
-    max-width: 1000px;
+    max-width: 800px;
   }
 
   .school-title {
@@ -2395,8 +2366,7 @@
   }
 
   .main-image-container {
-    height: 400px;
-    max-width: 600px;
+    max-width: 1000px;
   }
 }
 
@@ -2415,7 +2385,6 @@
   }
 
   .main-image-container {
-    height: 200px;
     box-shadow: none;
     border: 1px solid #ddd;
   }
@@ -2424,12 +2393,6 @@
   .image-indicators,
   .image-counter {
     display: none;
-  }
-
-  .price-tag {
-    background: white;
-    color: #4a90e2;
-    border: 2px solid #4a90e2;
   }
 
   .tab-content {
@@ -2509,7 +2472,6 @@
     transition: all 0.3s ease !important;
   }
 
-/* Assuming Leaflet map controls are used */
   body.mobile-nav-active .leaflet-control-container,
   body.mobile-nav-active .leaflet-bar,
   body.mobile-nav-active .leaflet-top,
@@ -2521,4 +2483,185 @@
     pointer-events: none !important;
     transition: all 0.3s ease !important;
   }
+}
+/* Header Top Row - Back button and title on same line */
+.header-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.header-top-row .back-navigation {
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+.header-top-row .school-header {
+  flex: 1;
+  text-align: center;
+}
+
+.header-top-row .school-title {
+  margin: 0;
+  font-size: 2rem;
+}
+
+/* Ajustement de la section header */
+.header-section {
+  margin-bottom: 30px;
+}
+
+/* Responsive pour mobile */
+@media (max-width: 768px) {
+  .header-top-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+    margin-bottom: 20px;
+  }
+
+  .header-top-row .school-header {
+    text-align: left;
+    width: 100%;
+  }
+
+  .header-top-row .school-title {
+    font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-top-row .school-title {
+    font-size: 1.3rem;
+  }
+}
+
+/* =========================================
+   MODERN LIGHT PUBLIC REVIEW FORM UI
+========================================== */
+.modern-light-review-container {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  padding: 30px;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+  margin-top: 30px;
+}
+
+.modern-light-review-container .review-form-header {
+  border-bottom: 2px solid #f1f5f9;
+  padding-bottom: 15px;
+  margin-bottom: 25px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modern-light-review-container .review-form-header h3 {
+  margin: 0;
+  font-size: 1.4rem;
+  color: #1e293b;
+  font-weight: 700;
+}
+
+.modern-light-review-form .form-group {
+  margin-bottom: 20px;
+}
+
+.modern-light-review-form label {
+  display: block;
+  margin-bottom: 8px;
+  color: #475569;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.modern-rating-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 15px 20px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modern-rating-box .rating-value {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #3b82f6;
+  background: #eff6ff;
+  padding: 4px 12px;
+  border-radius: 20px;
+}
+
+.modern-input,
+.modern-textarea {
+  width: 100%;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  color: #1e293b;
+  font-family: inherit;
+  transition: all 0.2s ease;
+  padding: 14px 16px;
+  font-size: 1rem;
+}
+
+.modern-textarea {
+  resize: vertical;
+}
+
+.modern-input:focus,
+.modern-textarea:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+}
+
+.modern-input::placeholder,
+.modern-textarea::placeholder {
+  color: #94a3b8;
+}
+
+.modern-info-banner {
+  background: #eff6ff;
+  border-left: 4px solid #3b82f6;
+  padding: 12px 16px;
+  border-radius: 6px;
+  margin-bottom: 25px;
+}
+
+.modern-info-banner p {
+  margin: 0;
+  color: #1e3a8a;
+  font-size: 0.9rem;
+}
+
+.form-actions-submit {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn-modern-light-submit {
+  background: #3b82f6;
+  color: #ffffff;
+  border: none;
+  padding: 14px 28px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  border-radius: 30px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+  transition: all 0.2s ease;
+}
+
+.btn-modern-light-submit:hover {
+  background: #2563eb;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.3);
 }

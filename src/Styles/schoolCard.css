@@ -1,4 +1,30 @@
 /* SchoolCard Container - Clean and modern */
+.school-card-link {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+  transition: transform 0.3s ease;
+}
+
+.school-card-link:hover {
+  transform: translateY(-5px);
+}
+
+.school-card-link:hover .school-card {
+  border-color: #4a90e2;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
+}
+
+.school-card-link:hover .school-img {
+  transform: scale(1.08);
+}
+
+.school-card-link:hover .voir-plus-btn {
+  background: #00ced1;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(74, 144, 226, 0.25);
+}
+
 .school-card {
   border: 1px solid #e0e0e0;
   border-radius: 20px;
@@ -8,15 +34,10 @@
   display: flex;
   flex-direction: column;
   height: 320px; /* Fixed height for consistency */
-  width: 340px; /* Fixed width for grid layout */
+  width: 100%; /* Flexible width for responsive grid */
+  max-width: 380px; /* Prevents card from becoming too wide on large screens */
   margin: 0 auto;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-}
-
-.school-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
-  border-color: #4a90e2;
 }
 
 /* Image Container - Fixed size */
@@ -34,10 +55,6 @@
   object-fit: cover;
   object-position: center;
   transition: transform 0.5s ease;
-}
-
-.school-card:hover .school-img {
-  transform: scale(1.08);
 }
 
 /* Card Content - Clean layout */
@@ -115,12 +132,6 @@
   cursor: pointer;
   box-sizing: border-box;
   margin-top: auto;
-}
-
-.voir-plus-btn:hover {
-  background: #00ced1;
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(74, 144, 226, 0.25);
 }
 
 /* Responsive Design */

@@ -1,6 +1,9 @@
 import React, { useState } from "react";
+import { useToast } from "../Toast";
+import { HiOutlineXMark, HiOutlineEnvelope, HiOutlineLockClosed, HiOutlineCheckBadge, HiOutlineCheck, HiOutlineStar, HiStar } from "react-icons/hi2";
 
 function ReviewsTab({ school, addReview, renderStars }) {
+  const toast = useToast();
   const [newReview, setNewReview] = useState({
     rating: 5,
     comment: "",
@@ -44,7 +47,7 @@ function ReviewsTab({ school, addReview, renderStars }) {
     e.preventDefault();
 
     if (!newReview.comment.trim() || !newReview.author.trim()) {
-      alert("Veuillez remplir tous les champs requis");
+      toast.warning("Veuillez remplir tous les champs requis");
       return;
     }
 
@@ -67,19 +70,16 @@ function ReviewsTab({ school, addReview, renderStars }) {
       email: "",
     });
 
-    alert("Merci pour votre avis! Il sera publié après modération.");
+    toast.success("Merci pour votre avis ! Il sera publié après modération.");
   };
 
   const handleSubscribeWithEmail = () => {
     if (!subscriptionEmail || !subscriptionEmail.includes("@")) {
-      alert("Veuillez entrer une adresse email valide");
+      toast.warning("Veuillez entrer une adresse email valide");
       return;
     }
 
     // Simulate email subscription
-    console.log("Subscribing with email:", subscriptionEmail);
-
-    // In a real app, you would send this to your backend
     setIsSubscribed(true);
     setSubscriptionMethod("email");
 
@@ -99,8 +99,8 @@ function ReviewsTab({ school, addReview, renderStars }) {
         email: "",
       });
 
-      alert(
-        "Merci pour votre inscription et votre avis! Votre avis sera publié après modération."
+      toast.success(
+        "Merci pour votre inscription et votre avis ! Votre avis sera publié après modération."
       );
     }
 
@@ -111,8 +111,6 @@ function ReviewsTab({ school, addReview, renderStars }) {
 
   const handleSubscribeWithGoogle = () => {
     // Simulate Google OAuth
-    console.log("Starting Google OAuth flow");
-
     // In a real app, you would integrate with Google OAuth
     // For now, simulate successful login
     const mockGoogleEmail = `${newReview.author
@@ -138,8 +136,8 @@ function ReviewsTab({ school, addReview, renderStars }) {
         email: "",
       });
 
-      alert(
-        "Merci pour votre inscription avec Google! Votre avis a été publié."
+      toast.success(
+        "Merci pour votre inscription avec Google ! Votre avis a été publié."
       );
     }
 
@@ -169,7 +167,7 @@ function ReviewsTab({ school, addReview, renderStars }) {
         email: "",
       });
 
-      alert(
+      toast.info(
         "Votre avis a été soumis. Les avis non vérifiés peuvent être mis en attente de modération."
       );
     }
@@ -190,15 +188,10 @@ function ReviewsTab({ school, addReview, renderStars }) {
           <div className="subscription-modal">
             <div className="modal-header">
               <h3>Inscription Requise</h3>
-              <button
-                onClick={closeSubscriptionModal}
-                className="modal-close-btn"
-              >
-                ✕
-              </button>
+                <HiOutlineXMark className="modal-close-icon-hi" onClick={closeSubscriptionModal} />
             </div>
 
-            <div className="modal-content">
+            <div className="subscription-modal-content">
               <p className="modal-description">
                 Pour publier un avis, nous vous recommandons de vous inscrire.
                 Cela permet de vérifier votre identité et d'améliorer la
@@ -208,7 +201,7 @@ function ReviewsTab({ school, addReview, renderStars }) {
               <div className="subscription-options">
                 <div className="subscription-option">
                   <div className="option-header">
-                    <span className="option-icon">📧</span>
+                    <HiOutlineEnvelope className="option-icon-hi" />
                     <h4 className="option-title">Inscription par Email</h4>
                   </div>
                   <p className="option-description">
@@ -233,7 +226,7 @@ function ReviewsTab({ school, addReview, renderStars }) {
 
                 <div className="subscription-option">
                   <div className="option-header">
-                    <span className="option-icon">🔐</span>
+                    <HiOutlineLockClosed className="option-icon-hi" />
                     <h4 className="option-title">Continuer avec Google</h4>
                   </div>
                   <p className="option-description">
@@ -315,27 +308,33 @@ function ReviewsTab({ school, addReview, renderStars }) {
       )}
 
       {/* Add Review Form */}
-      <div className="add-review-section">
+      <div className="add-review-section modern-light-review-container">
         <div className="review-form-header">
           <h3>Donner votre avis</h3>
           {isSubscribed && (
-            <span className="already-subscribed">✓ Vous êtes inscrit</span>
+            <span className="already-subscribed">
+              <HiOutlineCheckBadge className="check-icon-hi" /> Vous êtes connecté
+            </span>
           )}
         </div>
-        <form onSubmit={handleSubmitReview} className="review-form">
-          <div className="form-group">
-            <label>Votre note :</label>
-            <div className="rating-input">
-              {renderStars(newReview.rating)}
+        
+        <form onSubmit={handleSubmitReview} className="modern-light-review-form">
+          <div className="form-group rating-group">
+            <label>Votre note globale :</label>
+            <div className="rating-input modern-rating-box">
+              <div className="stars-container">
+                {renderStars(newReview.rating, handleStarClick)}
+              </div>
               <span className="rating-value">{newReview.rating}/5</span>
             </div>
           </div>
 
           <div className="form-group">
-            <label htmlFor="author">Votre nom :</label>
+            <label htmlFor="author">Votre nom ou pseudo :</label>
             <input
               type="text"
               id="author"
+              className="modern-input"
               value={newReview.author}
               onChange={(e) =>
                 setNewReview((prev) => ({
@@ -343,15 +342,16 @@ function ReviewsTab({ school, addReview, renderStars }) {
                   author: e.target.value,
                 }))
               }
-              placeholder="Votre nom"
+              placeholder="Ex: Sarah T."
               required
             />
           </div>
 
           <div className="form-group">
-            <label htmlFor="comment">Votre avis :</label>
+            <label htmlFor="comment">Votre expérience avec cet établissement :</label>
             <textarea
               id="comment"
+              className="modern-textarea"
               value={newReview.comment}
               onChange={(e) =>
                 setNewReview((prev) => ({
@@ -359,24 +359,25 @@ function ReviewsTab({ school, addReview, renderStars }) {
                   comment: e.target.value,
                 }))
               }
-              placeholder="Partagez votre expérience avec cette école..."
-              rows="4"
+              placeholder="Racontez-nous ce que vous avez particulièrement apprécié..."
+              rows="5"
               required
             />
           </div>
 
-          <div className="form-notice">
+          <div className="form-notice modern-info-banner">
             <p>
-              ⚠️ Pour publier votre avis, vous devrez vous inscrire avec un
-              email ou Google.
+              💡 <strong>Note :</strong> Tous les avis sont soumis à modération avant d'être publiés pour garantir un espace respectueux.
             </p>
           </div>
 
-          <button type="submit" className="submit-review-btn">
-            {isSubscribed
-              ? "Publier votre avis"
-              : "Publier votre avis (inscription requise)"}
-          </button>
+          <div className="form-actions-submit">
+            <button type="submit" className="btn-modern-light-submit">
+              {isSubscribed
+                ? "Soumettre mon avis"
+                : "Se connecter pour publier"}
+            </button>
+          </div>
         </form>
       </div>
 
@@ -385,8 +386,8 @@ function ReviewsTab({ school, addReview, renderStars }) {
         <div className="reviews-header">
           <h3>Avis des étudiants</h3>
           <div className="verified-badges-info">
-            <span className="verified-info">✓ Avis vérifiés</span>
-            <span className="unverified-info">☆ Avis non vérifiés</span>
+            <span className="verified-info"><HiOutlineCheckBadge className="badge-icon-hi" /> Avis vérifiés</span>
+            <span className="unverified-info"><HiOutlineStar className="badge-icon-hi" /> Avis non vérifiés</span>
           </div>
         </div>
         {reviews.length === 0 ? (
@@ -412,10 +413,10 @@ function ReviewsTab({ school, addReview, renderStars }) {
                     <div className="reviewer-name-container">
                       <span className="reviewer-name">{review.author}</span>
                       {review.verified && (
-                        <span className="verified-badge">✓ Vérifié</span>
+                        <span className="verified-badge"><HiOutlineCheckBadge className="badge-icon-hi" /> Vérifié</span>
                       )}
                       {!review.verified && (
-                        <span className="unverified-badge">☆ Non vérifié</span>
+                        <span className="unverified-badge"><HiOutlineStar className="badge-icon-hi" /> Non vérifié</span>
                       )}
                     </div>
                   </div>
@@ -434,7 +435,7 @@ function ReviewsTab({ school, addReview, renderStars }) {
                   </span>
                   {review.email && (
                     <span className="review-email">
-                      📧{" "}
+                      <HiOutlineEnvelope className="email-icon-hi" />{" "}
                       {review.email.includes("@gmail.com")
                         ? "Inscrit avec Google"
                         : "Inscrit par email"}

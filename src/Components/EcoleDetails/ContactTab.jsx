@@ -1,4 +1,5 @@
 import React from "react";
+import { HiOutlineBuildingLibrary, HiOutlineCalendarDays, HiOutlinePhone, HiOutlineGlobeAlt, HiOutlineEnvelope } from "react-icons/hi2";
 
 function ContactTab({ school }) {
   return (
@@ -6,7 +7,7 @@ function ContactTab({ school }) {
       {(school.universiteAffiliation || school.anneeCreation) && (
   <div className="contact-info-summary">
     <h3 className="contact-section-title">
-      <span className="contact-title-icon">🏫</span>
+      <HiOutlineBuildingLibrary className="contact-title-icon-hi" />
       Informations Générales
     </h3>
     <div className="contact-summary-grid">
@@ -14,7 +15,7 @@ function ContactTab({ school }) {
         <div className="contact-summary-card">
           <h4 className="contact-summary-title">Université d'Affiliation</h4>
           <div className="contact-summary-content">
-            <span className="contact-summary-icon">🏛️</span>
+            <HiOutlineBuildingLibrary className="contact-summary-icon-hi" />
             <p className="contact-summary-value">{school.universiteAffiliation}</p>
           </div>
         </div>
@@ -24,7 +25,7 @@ function ContactTab({ school }) {
         <div className="contact-summary-card">
           <h4 className="contact-summary-title">Année de Création</h4>
           <div className="contact-summary-content">
-            <span className="contact-summary-icon">📅</span>
+            <HiOutlineCalendarDays className="contact-summary-icon-hi" />
             <p className="contact-summary-value">{school.anneeCreation}</p>
           </div>
         </div>
@@ -36,7 +37,7 @@ function ContactTab({ school }) {
       <div className="contact-grid">
         {school.telephone && (
           <div className="contact-card">
-            <span className="contact-icon">📞</span>
+            <HiOutlinePhone className="contact-icon-hi" />
             <div className="contact-content">
               <h4>Téléphone</h4>
               <a href={`tel:${school.telephone}`} className="contact-link">
@@ -48,7 +49,7 @@ function ContactTab({ school }) {
 
         {school.siteWeb && (
           <div className="contact-card">
-            <span className="contact-icon">🌐</span>
+            <HiOutlineGlobeAlt className="contact-icon-hi" />
             <div className="contact-content">
               <h4>Site Web</h4>
               <a
@@ -66,7 +67,7 @@ function ContactTab({ school }) {
         {school.contact &&
           school.contact !== "Information non spécifiée sur la page" && (
             <div className="contact-card">
-              <span className="contact-icon">📧</span>
+              <HiOutlineEnvelope className="contact-icon-hi" />
               <div className="contact-content">
                 <h4>Email</h4>
                 <a href={`mailto:${school.contact}`} className="contact-link">

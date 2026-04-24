@@ -1,7 +1,10 @@
 import React, { useState } from "react";
+import { useToast } from "./Toast";
+import { HiOutlineEnvelope, HiOutlinePhone, HiOutlineMapPin, HiOutlinePaperAirplane } from "react-icons/hi2";
 import "../Styles/ContactPage.css";
 
 const ContactPage = () => {
+  const toast = useToast();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -20,8 +23,7 @@ const ContactPage = () => {
   const handleSubmit = (e) => {
     e.preventDefault();
     // TODO: Implement form submission logic
-    console.log("Formulaire soumis:", formData);
-    alert(
+    toast.success(
       "Merci pour votre message ! Nous vous répondrons dans les plus brefs délais."
     );
     setFormData({ name: "", email: "", subject: "", message: "" });
@@ -53,7 +55,7 @@ const ContactPage = () => {
 
                 <div className="contact-item">
                   <div className="contact-icon">
-                    <i className="fas fa-envelope"></i>
+                    <HiOutlineEnvelope className="contact-icon-hi" />
                   </div>
                   <div className="contact-text">
                     <h4>Email</h4>
@@ -64,7 +66,7 @@ const ContactPage = () => {
                 {/* Téléphone */}
                 <div className="contact-item">
                   <div className="contact-icon">
-                    <i className="fas fa-phone-alt"></i>
+                    <HiOutlinePhone className="contact-icon-hi" />
                   </div>
                   <div className="contact-text">
                     <h4>Téléphone</h4>
@@ -75,7 +77,7 @@ const ContactPage = () => {
                 {/* Localisation */}
                 <div className="contact-item">
                   <div className="contact-icon">
-                    <i className="fas fa-map-marker-alt"></i>
+                    <HiOutlineMapPin className="contact-icon-hi" />
                   </div>
                   <div className="contact-text">
                     <h4>Localisation</h4>
@@ -163,7 +165,7 @@ const ContactPage = () => {
 
               <button type="submit" className="submit-btn">
                 Envoyer le message
-                <i className="fas fa-paper-plane"></i>
+                <HiOutlinePaperAirplane className="send-icon-hi" strokeWidth={2} />
               </button>
             </form>
           </div>

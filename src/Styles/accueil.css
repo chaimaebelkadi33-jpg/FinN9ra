@@ -26,7 +26,7 @@
   background: white;
 }
 
-/* Titles  */
+/* Titles */
 .accueil-title {
   font-size: 2rem;
   color: #002147;
@@ -40,18 +40,11 @@
 .accueil-schools-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 30px;
+  gap: 15px;
   margin-bottom: 40px;
 }
 
 /* View All Button */
-.accueil-view-all {
-  text-align: center;
-  margin-top: 50px;
-  padding-top: 30px;
-  border-top: 1px solid #eee;
-}
-
 .accueil-view-all-btn {
   display: inline-flex;
   align-items: center;
@@ -72,43 +65,6 @@
   color: white;
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(0, 33, 71, 0.3);
-}
-
-/* City Section */
-.accueil-city-section {
-  padding: 60px 20px;
-  max-width: 1200px;
-  margin: 0 auto;
-  background: white;
-  margin-bottom: 60px;
-}
-
-.accueil-section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 40px;
-  flex-wrap: wrap;
-  gap: 15px;
-}
-
-.accueil-city-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #002147;
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 1rem;
-  padding: 8px 16px;
-  border-radius: 6px;
-  transition: all 0.2s ease;
-}
-
-.accueil-city-link:hover {
-  background: #e0ffff;
-  color: #002147;
-  text-decoration: none;
 }
 
 /* No Results */
@@ -155,31 +111,30 @@
 }
 
 /* Loading */
+.loading-spinner {
+  width: 50px;
+  height: 50px;
+  border: 5px solid #f3f3f3;
+  border-top: 5px solid #002147;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 20px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
 .accueil-loading {
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
   min-height: 300px;
   font-size: 1.2rem;
   color: #666;
   background: white;
-}
-
-.accueil-loading:after {
-  content: "";
-  width: 20px;
-  height: 20px;
-  border: 3px solid #e0e0e0;
-  border-top-color: #002147;
-  border-radius: 50%;
-  animation: accueil-loading-spin 1s linear infinite;
-  margin-left: 15px;
-}
-
-@keyframes accueil-loading-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* Active Filters */
@@ -230,13 +185,143 @@
   opacity: 1;
 }
 
+/* Carousel Section - Infinite Continuous Scroll */
+.accueil-carousel-section {
+  padding: 40px 20px;
+  /* background: #f8f9fa; */
+  overflow: hidden;
+}
+
+.carousel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 1200px;
+  margin: 0 auto 25px;
+  padding: 0 20px;
+}
+
+.carousel-title {
+  font-size: 1.8rem;
+  text-decoration: underline;
+  color: #002147;
+  margin: 0;
+  font-weight: 700;
+}
+
+
+
+.carousel-wrapper {
+  position: relative;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.carousel-container {
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding: 10px 0;
+}
+
+.carousel-container::-webkit-scrollbar {
+  display: none;
+}
+
+.carousel-track-horizontal {
+  display: flex;
+  gap: 15px;
+  padding: 10px 10px;
+  width: max-content;
+}
+
+.carousel-card {
+  flex: 0 0 auto;
+  width: 280px;
+}
+
+/* Carousel Arrows */
+.carousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(0, 33, 71, 0.8);
+  color: white;
+  border: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  cursor: pointer;
+  z-index: 10;
+  transition: all 0.3s ease;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.carousel-arrow:hover {
+  background: #00cde1;
+  transform: translateY(-50%) scale(1.1);
+}
+
+.carousel-arrow.prev {
+  left: -15px;
+}
+
+.carousel-arrow.next {
+  right: -15px;
+}
+
+/* School Cards plus petites sur la page d'accueil */
+.accueil-carousel-section .school-card,
+.accueil-schools-grid .school-card {
+  width: 280px !important;
+  height: 280px !important;
+}
+
+.accueil-carousel-section .card-image,
+.accueil-schools-grid .card-image {
+  height: 160px !important;
+}
+
+.accueil-carousel-section .school-name,
+.accueil-schools-grid .school-name {
+  font-size: 0.95rem !important;
+  margin-bottom: 8px !important;
+}
+
+.accueil-carousel-section .type-badge,
+.accueil-schools-grid .type-badge {
+  font-size: 0.65rem !important;
+  padding: 3px 8px !important;
+}
+
+.accueil-carousel-section .school-location,
+.accueil-schools-grid .school-location {
+  font-size: 0.85rem !important;
+  margin-bottom: 12px !important;
+}
+
+.accueil-carousel-section .voir-plus-btn,
+.accueil-schools-grid .voir-plus-btn {
+  padding: 8px 16px !important;
+  font-size: 0.8rem !important;
+}
+
+/* View All Container */
+.accueil-view-all-container {
+  text-align: center;
+  padding: 40px 20px;
+}
+
 /* ====== RESPONSIVE DESIGN ====== */
 
 /* Tablet */
 @media (max-width: 1024px) {
   .accueil-schools-grid {
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 25px;
   }
 }
 
@@ -246,26 +331,61 @@
     padding: 30px 20px 50px;
   }
 
-  .accueil-results,
-  .accueil-city-section {
+  .accueil-results {
     padding: 40px 20px;
   }
 
   .accueil-title {
     font-size: 1.5rem;
     margin-bottom: 30px;
-    color: #002147;
   }
 
   .accueil-schools-grid {
     grid-template-columns: 1fr;
-    gap: 20px;
   }
 
-  .accueil-section-header {
+  .carousel-header {
     flex-direction: column;
-    align-items: flex-start;
     gap: 10px;
+    text-align: center;
+  }
+
+  .carousel-title {
+    font-size: 1.5rem;
+  }
+
+  .carousel-card {
+    width: 240px;
+  }
+
+  .carousel-arrow {
+    width: 32px;
+    height: 32px;
+    font-size: 0.8rem;
+  }
+
+  .carousel-arrow.prev {
+    left: -10px;
+  }
+
+  .carousel-arrow.next {
+    right: -10px;
+  }
+
+  .accueil-carousel-section .school-card,
+  .accueil-schools-grid .school-card {
+    width: 240px !important;
+    height: 260px !important;
+  }
+
+  .accueil-carousel-section .card-image,
+  .accueil-schools-grid .card-image {
+    height: 140px !important;
+  }
+
+  .accueil-carousel-section .school-name,
+  .accueil-schools-grid .school-name {
+    font-size: 0.85rem !important;
   }
 
   .accueil-no-results {
@@ -275,12 +395,6 @@
   .accueil-no-results p {
     font-size: 1.1rem;
   }
-
-  .accueil-view-all-btn,
-  .accueil-back-btn {
-    padding: 10px 24px;
-    font-size: 1rem;
-  }
 }
 
 /* Mobile Small */
@@ -289,15 +403,13 @@
     padding: 20px 15px 40px;
   }
 
-  .accueil-results,
-  .accueil-city-section {
+  .accueil-results {
     padding: 30px 15px;
   }
 
   .accueil-title {
     font-size: 1.3rem;
     margin-bottom: 25px;
-    color: #002147;
   }
 
   .accueil-view-all-btn,
@@ -307,14 +419,27 @@
     padding: 12px 20px;
   }
 
-  .accueil-city-link {
-    width: 100%;
-    justify-content: center;
-    text-align: center;
+  .accueil-carousel-section {
+    padding: 30px 10px;
   }
 
-  .accueil-schools-grid {
-    gap: 15px;
+  .carousel-card {
+    width: 220px;
+  }
+
+  .carousel-arrow {
+    display: none;
+  }
+
+  .accueil-carousel-section .school-card,
+  .accueil-schools-grid .school-card {
+    width: 220px !important;
+    height: 250px !important;
+  }
+
+  .accueil-carousel-section .card-image,
+  .accueil-schools-grid .card-image {
+    height: 120px !important;
   }
 
   .accueil-no-results {
@@ -334,11 +459,5 @@
 
   .accueil-title {
     font-size: 1.2rem;
-  }
-
-  .accueil-view-all-btn,
-  .accueil-back-btn {
-    font-size: 0.9rem;
-    padding: 10px 16px;
   }
 }

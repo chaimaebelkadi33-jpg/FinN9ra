@@ -39,7 +39,7 @@ const getNormalizedEcolesData = () => {
         normalizedVille: normalizeString(ecole.ville || ""),
         normalizedType: normalizeString(ecole.type || ""),
         normalizedSpecialites: allSchoolSpecialities.map((s) =>
-          normalizeString(s)
+          normalizeString(s),
         ),
       };
     });
@@ -87,7 +87,7 @@ export const searchSchools = (searchTerm) => {
           (ecole) =>
             ecole.normalizedName.includes(searchLower) ||
             ecole.normalizedVille.includes(searchLower) ||
-            ecole.normalizedType.includes(searchLower)
+            ecole.normalizedType.includes(searchLower),
         )
         .map((ecole) => {
           const {
@@ -114,14 +114,14 @@ export const filterSchools = (filters) => {
       if (filters.ville) {
         const normalizedFilterVille = normalizeString(filters.ville);
         normalizedData = normalizedData.filter(
-          (ecole) => ecole.normalizedVille === normalizedFilterVille
+          (ecole) => ecole.normalizedVille === normalizedFilterVille,
         );
       }
 
       if (filters.type) {
         const normalizedFilterType = normalizeString(filters.type);
         normalizedData = normalizedData.filter(
-          (ecole) => ecole.normalizedType === normalizedFilterType
+          (ecole) => ecole.normalizedType === normalizedFilterType,
         );
       }
 
@@ -129,7 +129,7 @@ export const filterSchools = (filters) => {
         const normalizedFilterSpecialite = normalizeString(filters.specialite);
         normalizedData = normalizedData.filter((ecole) => {
           return ecole.normalizedSpecialites.includes(
-            normalizedFilterSpecialite
+            normalizedFilterSpecialite,
           );
         });
       }
